@@ -14,7 +14,6 @@
 <script src="../config.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/globe.gl@2.34.4/dist/globe.gl.min.js" defer></script>
 <script src="admin.js" defer></script>
 </head>
 <body>
@@ -55,7 +54,7 @@
   <nav class="tabs" id="tabs" role="tablist">
     <button role="tab" data-view="overview" aria-selected="true">Overview</button>
     <button role="tab" data-view="live">Live</button>
-    <button role="tab" data-view="map">Map</button>
+    <button role="tab" data-view="areas">Areas</button>
     <button role="tab" data-view="signups">Sign-ups</button>
     <button role="tab" data-view="referrals">Referrals</button>
     <button role="tab" data-view="visitors">Visitors</button>
@@ -103,7 +102,7 @@
 
     <div class="grid three">
       <div class="panel"><div class="panel-head"><h2>Funnel</h2><span class="muted small">unique visitors</span></div><div id="funnel" class="bars"></div></div>
-      <div class="panel"><div class="panel-head"><h2>Top areas</h2><button class="link" data-goto="map">Open map →</button></div><div id="cities" class="bars"></div></div>
+      <div class="panel"><div class="panel-head"><h2>Top areas</h2><button class="link" data-goto="areas">All areas →</button></div><div id="cities" class="bars"></div></div>
       <div class="panel"><div class="panel-head"><h2>Traffic sources</h2><span class="muted small">visitors · sign-ups</span></div><div id="sources" class="bars"></div></div>
     </div>
 
@@ -122,7 +121,6 @@
 
   <!-- LIVE -->
   <section class="view" data-view="live" hidden>
-    <div class="grid live-grid">
       <div class="panel">
         <div class="panel-head"><h2><span class="pulse"></span> On the site right now</h2><span class="muted small">updates every 10 s</span></div>
         <div class="table-wrap"><table class="table" id="live-table">
@@ -130,61 +128,34 @@
           <tbody></tbody>
         </table></div>
       </div>
-      <div class="panel">
-        <div class="panel-head"><h2>Live globe</h2><span class="muted small">drag to spin · scroll to zoom</span></div>
-        <div class="globe small-globe" id="live-map"></div>
-      </div>
-    </div>
     <div class="panel">
       <div class="panel-head"><h2>Latest activity</h2></div>
       <ul class="feed" id="feed"></ul>
     </div>
   </section>
 
-  <!-- MAP -->
-  <section class="view" data-view="map" hidden>
-    <div class="panel map-panel">
-      <div class="map-controls">
-        <div class="seg" id="map-mode" role="group" aria-label="View">
-          <button type="button" data-v="hex" aria-pressed="true">Hexagons</button>
-          <button type="button" data-v="columns" aria-pressed="false">Columns</button>
-        </div>
-        <div class="seg" id="map-metric" role="group" aria-label="Measure">
-          <button type="button" data-v="visitors" aria-pressed="true">Visitors</button>
-          <button type="button" data-v="signups" aria-pressed="false">Sign-ups</button>
-        </div>
-        <div class="map-toggles">
-          <label><input type="checkbox" id="layer-arcs" checked> <i class="dot arc"></i>Invite arcs</label>
-          <label><input type="checkbox" id="layer-live" checked> <i class="dot" style="background:var(--ok)"></i>Live</label>
-          <label><input type="checkbox" id="layer-labels" checked> Labels</label>
-        </div>
-        <div class="fly">
-          <button class="btn ghost" type="button" data-fly="20,15,2.4">World</button>
-          <button class="btn ghost" type="button" data-fly="26.8,30.8,1.05">Egypt</button>
-          <button class="btn ghost" type="button" data-fly="30.04,31.24,0.22">Cairo</button>
-          <button class="btn ghost" type="button" data-fly="31.2,29.92,0.22">Alex</button>
-        </div>
+  <!-- AREAS -->
+  <section class="view" data-view="areas" hidden>
+    <div class="toolbar">
+      <div class="seg" id="area-metric" role="group" aria-label="Sort by">
+        <button type="button" data-v="visitors" aria-pressed="true">By visitors</button>
+        <button type="button" data-v="signups" aria-pressed="false">By sign-ups</button>
+        <button type="button" data-v="conv" aria-pressed="false">By conversion</button>
       </div>
-      <div class="map-layout">
-        <div class="globe-wrap">
-          <div class="globe big-globe" id="map"></div>
-          <div class="globe-legend" id="globe-legend">
-            <span id="legend-title">Visitors</span>
-            <div class="legend-bar" id="legend-bar"></div>
-            <div class="legend-scale"><span>fewer</span><span>more · <b id="legend-max">0</b></span></div>
-          </div>
-          <p class="globe-hint">Drag to spin · scroll or pinch to zoom (hexagons get finer as you zoom) · click to fly in</p>
-        </div>
-        <aside class="map-side">
-          <div class="geo-stats" id="geo-stats"></div>
-          <h3>Areas</h3>
-          <div class="table-wrap"><table class="table compact" id="geo-table"><thead><tr><th>Area</th><th class="num">Visitors</th><th class="num">Sign-ups</th><th class="num">Conv.</th></tr></thead><tbody></tbody></table></div>
-          <h3>Invites by place</h3>
-          <ul class="geo-invites" id="geo-invites"></ul>
-        </aside>
-      </div>
-      <p class="muted small">Location is approximate: it comes from each visitor's network (usually accurate to the city or district), not GPS.</p>
+      <span class="spacer"></span>
+      <button class="btn ghost" id="geo-export" type="button">Export CSV</button>
     </div>
+    <div class="geo-stats" id="geo-stats"></div>
+    <div class="grid areas-grid">
+      <div class="panel flush">
+        <div class="table-wrap"><table class="table" id="geo-table"><thead><tr><th>Area</th><th>Country</th><th class="num">Visitors</th><th class="num">Visits</th><th class="num">Sign-ups</th><th class="num">Conversion</th><th class="num">Live</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Invites by place</h2><span class="muted small">inviter's area → friend's area</span></div>
+        <ul class="geo-invites" id="geo-invites"></ul>
+      </div>
+    </div>
+    <p class="muted small">Location is approximate: it comes from each visitor's network (usually accurate to the city or district), not GPS.</p>
   </section>
 
   <!-- SIGN-UPS -->
