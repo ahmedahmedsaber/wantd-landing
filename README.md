@@ -1,73 +1,49 @@
-# wantd landing page
+# wantd landing page + admin
 
-Early-access page for wantd, in English and Arabic. One form with two tabs, **I'm hiring** and **I want to work**, and the whole page follows the selected tab. Everyone who signs up gets a personal invite link. When 5 people join through it, they unlock **3 months of wantd Pro free**. Sign-ups, CVs and referrals are stored in Supabase, and branded emails are sent with Resend.
+Early-access site for wantd, in English and Arabic.
+- **The form** has two tabs, **I'm hiring** and **I want to work**, and the page follows whichever is selected.
+- **Invites:** everyone gets an invite link and code. When 5 people join through it, they unlock **3 months of wantd Pro**.
+- **"My invites"** shows each person their progress and who joined.
+- **Analytics** run on wantd's own Supabase database (no third-party trackers).
+- **The admin dashboard** at **`/admin`** shows analytics, a live view and a map, and lets you edit everything.
 
 ```
-index.html                         page + English copy
-styles.css                         brand styles, Pro look (RTL-aware)
-app.js                             Arabic copy, tabs, validation, invite link + progress
-config.js                          Supabase URL + publishable key
-supabase.sql                       table, referral counting, CV bucket, security
-supabase/functions/signup/index.ts the server: saves sign-ups, CVs, sends emails
+index.html, styles.css, app.js     the public page (+ anonymous analytics tracker in app.js)
+admin/                             the dashboard (sign-in, overview, live, map, sign-ups, referrals, visitors, activity, settings)
+config.js                          Supabase URL + publishable key (used by both)
+supabase.sql                       tables, security, dashboard queries: run in Supabase SQL Editor
+supabase/functions/signup/index.ts the public API: sign-ups, invite emails, "my invites", tracking
 assets/                            favicon, share image, email logo
 ```
 
-## How it works
+## How it fits together
 
 ```
-form ──POST──▶ Edge Function "signup" ──▶ signups table (+ CV to private "cvs" bucket)
-                      │                         
-                      ├──▶ Resend: welcome email with invite link + Pro progress
-                      └──▶ Resend: referrer gets "3 of 5 joined" / "Pro unlocked" email
-page  ──GET ?code=──▶ Edge Function ──▶ { count, goal, unlocked }   (live progress)
+visitor ──▶ page ──track (every 15 s while open)──▶ Edge Function ──▶ visitors / sessions / events
+                 ──sign up─────────────────────────▶ Edge Function ──▶ signups  ──▶ Resend emails
+you     ──▶ /admin ──(Supabase login, admins only)──▶ tables + admin_* queries
 ```
 
-- Invite links look like `https://yourdomain.com/?ref=K7QX2MP`. Visiting one shows "A friend invited you" on the form.
-- The emails include a "Track your progress" link (`/?me=K7QX2MP`) that opens the progress view on any device.
-- A referral counts once per person (by phone number), and Pro unlocks at 5.
-- The public key can't touch the table directly. All reads and writes go through the function.
+- **Visitors**: one anonymous random ID per browser = a "unique visitor". A **session** ends after 30 minutes idle. **Live** = active in the last 45 seconds.
+- **Area**: on each visit, the function looks up an approximate city from the visitor's network (ipwho.is by default; set `IPINFO_TOKEN` to use ipinfo.io instead). IP addresses are **not** stored.
+- **Activity tracked**: page views, tab switches, language changes, form started, form errors, sign-ups, link shares (WhatsApp/copy/share sheet), Pro clicks, FAQ opens, sections seen, scroll depth, "My invites" and "send me my link" requests.
+- **Invites**: the public **code** (`?ref=K7QX2MP`) is for sharing. A separate private **token** (`?me=…`, emailed only to the owner) shows progress and who joined.
 
-## 1. Database (Supabase → SQL Editor)
+## Setup / upgrade (in this order)
 
-Paste all of `supabase.sql` and **Run**. It's safe to re-run, and it upgrades the existing table without losing sign-ups.
+1. **Database**: Supabase → SQL Editor → paste all of `supabase.sql` → Run. It's safe to re-run, and it never deletes sign-ups.
+2. **Function**: Supabase → Edge Functions → `signup` → replace the code with `supabase/functions/signup/index.ts` → Deploy. Keep **"Enforce JWT verification" OFF**.
+   Secrets: `RESEND_API_KEY`, `EMAIL_FROM` (`wantd <hello@yourdomain.com>`), `SITE_URL` (`https://yourdomain.com`), and optionally `IPINFO_TOKEN`.
+3. **Your admin login**:
+   - Supabase → Authentication → Users → **Add user** → your email + a password (tick *Auto confirm*).
+   - `ahmedjnr14@gmail.com` is already in the `admins` table. Add more people from the dashboard's **Settings** tab.
+   - Recommended: Authentication → Sign In / Providers → turn **off "Allow new users to sign up"**. Admin access is granted only through the `admins` table anyway.
+4. **Push** to GitHub. Railway redeploys automatically.
+5. Open **`https://yourdomain.com/admin`** and sign in.
 
-## 2. Emails (Resend)
+## Your own visits
 
-1. Sign up at https://resend.com → **Domains → Add domain** → your domain. Add the DNS records it shows at your registrar and wait for **Verified**.
-   Until it's verified, Resend can only send to your own Resend login email, from `onboarding@resend.dev`.
-2. **API Keys → Create** → copy the `re_…` key.
-
-## 3. The signup function (Supabase dashboard)
-
-1. **Edge Functions → Deploy a new function → Via Editor**.
-2. Name it exactly `signup`, paste all of `supabase/functions/signup/index.ts`, and click **Deploy**.
-3. Open the function → **Details / Settings** → turn **OFF "Enforce JWT verification"** (visitors aren't logged in) → Save.
-4. **Edge Functions → Secrets** → add:
-
-   | Name | Value |
-   |---|---|
-   | `RESEND_API_KEY` | `re_…` |
-   | `EMAIL_FROM` | `wantd <hello@yourdomain.com>` (a verified Resend domain) |
-   | `SITE_URL` | `https://yourdomain.com` (or the Railway URL until the domain is ready) |
-
-`SITE_URL` is used for the invite links and the logo in emails, so set it to the live address.
-
-(CLI alternative: `supabase functions deploy signup --project-ref kbdvwmitedbxyijqyzxi`. `supabase/config.toml` already turns JWT verification off.)
-
-## 4. See sign-ups
-
-Supabase → **Table Editor**:
-- `candidate_signups` / `employer_signups`: tidy views, newest first, with each person's `referrals` count and `pro_unlocked_at`
-- `referral_leaderboard`: who's bringing in the most people
-- CVs: **Storage → cvs → {ref_code}/…** (private). The path is in the `cv_path` column.
-
-Use **Export → CSV** to pull any of these into Google Sheets.
-
-## 5. Hosting (Railway)
-
-Railway builds the `Dockerfile` (a small Caddy web server) on every push to `main`. Add your domain under **Settings → Networking → Custom Domain**, then add the CNAME/TXT records it shows at your registrar.
-
-After the domain is live, set `og:image` in `index.html` to the full URL (`https://yourdomain.com/assets/og.png`) so WhatsApp and Instagram previews show the logo.
+The dashboard marks the browser you use it in as "don't count me". On your phone, open `yourdomain.com/?notrack=1` once (`?notrack=0` undoes it). You can also flip it in **Settings**.
 
 ## Links for Instagram
 
@@ -77,18 +53,11 @@ https://yourdomain.com/?for=hire&utm_source=instagram&utm_campaign=funnel   ← 
 https://yourdomain.com/?lang=ar                                             ← opens in Arabic
 ```
 
-## Test locally
-
-```
-cd "Landing Page"
-python3 -m http.server 8000
-```
-
-Open http://localhost:8000. Sign-ups go to the real Supabase function, so delete any test rows afterwards.
+The dashboard groups visitors and sign-ups by `utm_source` and `utm_campaign`, so tag every post.
 
 ## Notes
 
-- Phone numbers must be Egyptian mobiles (`010/011/012/015` + 8 digits). `+20…`, spaces and Arabic digits are cleaned up automatically.
-- Each phone number signs up once per tab. Signing up again shows the same invite link and doesn't send another email.
-- CVs: PDF or Word, up to 5 MB, optional. They're checked in the browser and again on the server.
-- A hidden "honeypot" field quietly drops most spam bots.
+- Phone numbers must be Egyptian mobiles (`010/011/012/015` + 8 digits). Each number can sign up once per tab.
+- "Email me my link" sends at most one email per sign-up every 10 minutes, and gives the same answer whether or not the email exists.
+- CVs are not collected on the waitlist. Candidates add them in the app later. The old `cv_path` column stays but is unused.
+- Settings → *Delete old analytics* removes visitors, sessions and events before a date. Sign-ups are never touched.

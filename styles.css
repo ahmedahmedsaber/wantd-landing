@@ -204,23 +204,6 @@ input:hover, select:hover { border-color: var(--line-hover); }
 input:focus, select:focus { outline: none; border-color: var(--pink); box-shadow: 0 0 0 3px rgba(241, 7, 163, .2); }
 [aria-invalid="true"] { border-color: var(--err) !important; }
 
-/* CV drop zone */
-.drop {
-  position: relative; display: flex; align-items: center; gap: 14px; cursor: pointer;
-  padding: 14px; border: 1.5px dashed var(--line-hover); border-radius: 12px; background: var(--bg);
-  transition: border-color .15s ease, background .15s ease;
-}
-.drop:hover, .drop.dragging { border-color: var(--pink); background: rgba(241, 7, 163, .05); }
-.drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; padding: 0; }
-.drop:focus-within { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(241, 7, 163, .2); }
-.drop-icon { width: 36px; height: 36px; flex: none; border-radius: 10px; display: grid; place-items: center; font-weight: 800; background: var(--surface-2); border: 1px solid var(--line); color: var(--pink); }
-.drop-text { display: flex; flex-direction: column; min-width: 0; }
-.drop-name { color: var(--fg); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.drop-text small { color: var(--dim); font-size: 12.5px; font-weight: 500; }
-.drop.has-file { border-style: solid; border-color: rgba(61, 220, 151, .45); }
-.drop.has-file .drop-icon { color: var(--ok); }
-.drop-clear { position: relative; z-index: 1; margin-inline-start: auto; flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); font-size: 18px; line-height: 1; cursor: pointer; }
-
 .check { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); cursor: pointer; }
 .check input { width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; padding: 0; accent-color: var(--pink); flex: none; }
 .check > span { font-size: 14px; color: var(--muted); font-weight: 500; }
@@ -291,6 +274,32 @@ input:focus, select:focus { outline: none; border-color: var(--pink); box-shadow
 .pro-progress.unlocked .pp-status { color: var(--fg); }
 
 .share { display: flex; flex-direction: column; gap: 8px; }
+.share-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.code-pill { font-size: 12.5px; color: var(--dim); font-weight: 600; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); }
+.code-pill b { color: var(--fg); font-family: ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .12em; }
+
+.joined { display: flex; flex-direction: column; gap: 8px; }
+.joined-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.joined-list li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); font-size: 14px; }
+.joined-list .jav { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; background: var(--grad); }
+.joined-list b { font-weight: 700; }
+.joined-list small { margin-inline-start: auto; color: var(--dim); font-size: 12.5px; white-space: nowrap; }
+.save-hint { text-align: center; }
+
+.lookup-view { display: flex; flex-direction: column; gap: 16px; }
+.look-sent { color: var(--ok); font-weight: 600; font-size: 15px; padding: 12px 14px; border: 1px solid rgba(61, 220, 151, .35); border-radius: 12px; background: rgba(61, 220, 151, .06); }
+.open-lookup { margin-top: -4px; }
+.ref-field input { text-transform: uppercase; letter-spacing: .12em; font-family: ui-monospace, 'SF Mono', Menlo, monospace; }
+.ref-field input::placeholder { letter-spacing: .12em; }
+
+.my-invites {
+  font: inherit; font-weight: 700; font-size: 14px; color: var(--fg); cursor: pointer;
+  padding: 8px 14px; min-height: 40px; border-radius: 999px; background: var(--surface);
+  border: 1px solid rgba(241, 7, 163, .45); box-shadow: 0 0 18px -8px rgba(241, 7, 163, .8);
+}
+.my-invites span[aria-hidden] { color: var(--pink); }
+.my-invites:hover { background: var(--surface-2); }
+@media (max-width: 480px) { .my-invites [data-i18n] { display: none; } .my-invites { padding-inline: 12px; } }
 .copy-row { display: flex; gap: 8px; }
 .copy-row input { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: var(--fg); }
 .share-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }

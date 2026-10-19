@@ -49,6 +49,7 @@
       <a href="#pro" class="nav-pro"><span class="pro-chip pro-chip-sm">PRO</span></a>
       <a href="#faq" data-i18n="nav.faq">FAQ</a>
     </nav>
+    <button class="my-invites" id="my-invites" type="button"><span aria-hidden="true">✦</span> <span data-i18n="nav.me">My invites</span></button>
     <button class="lang" id="lang-btn" type="button" data-i18n="nav.lang" lang="ar">عربي</button>
   </div>
 </header>
@@ -130,19 +131,6 @@
                 <option value="Other" data-i18n="role.other">Other</option>
               </select>
             </div>
-            <div class="field">
-              <span class="label" id="w-cv-label"><span data-i18n="f.cv">Your CV</span> <span class="opt" data-i18n="f.optional">(optional)</span></span>
-              <label class="drop" for="w-cv">
-                <input id="w-cv" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-labelledby="w-cv-label">
-                <span class="drop-icon" aria-hidden="true">↑</span>
-                <span class="drop-text">
-                  <b class="drop-name" data-i18n="f.cvPick">Upload your CV</b>
-                  <b class="drop-name drop-file" dir="auto" hidden></b>
-                  <small data-i18n="f.cvHint">PDF or Word, up to 5 MB</small>
-                </span>
-                <button type="button" class="drop-clear" hidden aria-label="Remove CV">×</button>
-              </label>
-            </div>
             <label class="check" for="w-employed"><input type="checkbox" id="w-employed"><span><b data-i18n="f.employed">I already have a job</b><span data-i18n="f.employedText">Keep me private and only send offers that beat my current salary.</span></span></label>
           </div>
 
@@ -189,6 +177,11 @@
             </div>
           </div>
 
+          <div class="field ref-field">
+            <label for="ref-code"><span data-i18n="f.refCode">Invite code</span> <span class="opt" data-i18n="f.optional">(optional)</span></label>
+            <input id="ref-code" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7QX2MP" dir="ltr">
+          </div>
+
           <p class="error" role="alert" hidden></p>
           <button class="cta" type="submit">
             <span data-for="work" data-i18n="form.submitWork">Join &amp; get my invite link</span>
@@ -196,6 +189,20 @@
           </button>
           <p class="fine" data-i18n="form.fine">We only use your details to contact you about wantd. No spam, and we never share them.</p>
         </form>
+        <button class="linkish open-lookup" type="button" data-i18n="form.already">Already joined? Get your invite link</button>
+      </div>
+
+      <!-- Get my link again -->
+      <div class="lookup-view" hidden>
+        <h2 class="card-title" data-i18n="look.title">Get your invite link</h2>
+        <p class="done-text" data-i18n="look.text">Enter the email you signed up with. We'll email you your invite link and show you who joined with it.</p>
+        <form id="lookup" novalidate>
+          <div class="field"><label for="look-email" data-i18n="f.email">Email</label><input id="look-email" type="email" autocomplete="email" placeholder="you@email.com" dir="ltr" maxlength="200"></div>
+          <p class="error" role="alert" hidden></p>
+          <button class="cta" type="submit" data-i18n="look.submit">Email me my link</button>
+        </form>
+        <p class="look-sent" role="status" hidden data-i18n="look.sent">Check your inbox. If that email is on the list, your invite link is on its way.</p>
+        <button class="linkish close-lookup" type="button" data-i18n="look.back">← Back to sign up</button>
       </div>
 
       <!-- After sign-up: referral progress -->
@@ -217,8 +224,16 @@
           <p class="pp-status" aria-live="polite"></p>
         </div>
 
+        <div class="joined" hidden>
+          <p class="label" data-i18n="done.joined">Joined with your link</p>
+          <ul class="joined-list"></ul>
+        </div>
+
         <div class="share">
-          <label class="label" for="ref-link" data-i18n="done.yourLink">Your invite link</label>
+          <div class="share-head">
+            <label class="label" for="ref-link" data-i18n="done.yourLink">Your invite link</label>
+            <span class="code-pill"><span data-i18n="done.code">Code</span> <b class="my-code" dir="ltr"></b></span>
+          </div>
           <div class="copy-row">
             <input id="ref-link" readonly dir="ltr">
             <button class="ghost copy" type="button" data-i18n="done.copy">Copy</button>
@@ -228,6 +243,7 @@
             <button class="ghost native-share" type="button" hidden data-i18n="done.more">More…</button>
           </div>
         </div>
+        <p class="fine save-hint" data-i18n="done.saveHint">Tip: we emailed you a private "See who joined" link, so you can check your progress from any phone.</p>
         <button class="linkish start-over" type="button" data-i18n="done.reset">Not you? Start over</button>
       </div>
     </div>
@@ -244,15 +260,23 @@
 
         <ul class="pro-perks" data-for="work">
           <li data-i18n="pro.w1"><b>Shown first</b> on every company's shortlist</li>
-          <li data-i18n="pro.w2"><b>Matched to more roles</b>, not just your top pick</li>
-          <li data-i18n="pro.w3"><b>See which companies viewed</b> your profile</li>
-          <li data-i18n="pro.w4"><b>Verified Pro badge</b> that makes you stand out</li>
+          <li data-i18n="pro.w2"><b>See which companies viewed</b> your profile</li>
+          <li data-i18n="pro.w3"><b>Salary insights</b>: what companies pay for your role and area</li>
+          <li data-i18n="pro.w4"><b>A free Boost every week</b>: top of the stack for 24 hours</li>
+          <li data-i18n="pro.w5"><b>Matched to more roles</b>, not just your top pick</li>
+          <li data-i18n="pro.w6"><b>Profile and video review</b> by the wantd team</li>
+          <li data-i18n="pro.w7"><b>First look at new companies</b> before everyone else</li>
+          <li data-i18n="pro.w8"><b>Verified Pro badge</b> that makes you stand out</li>
         </ul>
         <ul class="pro-perks" data-for="hire">
           <li data-i18n="pro.h1"><b>Featured job posts</b> at the top for candidates</li>
           <li data-i18n="pro.h2"><b>Open to Offers access</b>: reach employed talent</li>
           <li data-i18n="pro.h3"><b>Pre-screened shortlists</b> for every role</li>
-          <li data-i18n="pro.h4"><b>Bulk interview scheduling</b> in one click</li>
+          <li data-i18n="pro.h4"><b>Salary benchmarks</b> for every role you hire</li>
+          <li data-i18n="pro.h5"><b>Bulk interview scheduling</b> in one click</li>
+          <li data-i18n="pro.h6"><b>Unlimited roles</b> and team seats</li>
+          <li data-i18n="pro.h7"><b>Verified employer badge</b> candidates trust</li>
+          <li data-i18n="pro.h8"><b>A dedicated hiring partner</b> on WhatsApp</li>
         </ul>
 
         <ol class="pro-steps">
@@ -334,7 +358,8 @@
     <div class="faq" data-for="work">
       <details><summary data-i18n="faq.w1q">Is it free?</summary><p data-i18n="faq.w1a">Joining and being matched is free. Pro is optional, and you can get it free for 3 months by inviting 5 friends.</p></details>
       <details><summary data-i18n="faq.w2q">How does the invite reward work?</summary><p data-i18n="faq.w2a">After you join, you get a personal link (we email it to you too). When 5 friends join wantd through it, you unlock 3 months of Pro, starting the day we launch. We'll email you as each friend joins.</p></details>
-      <details><summary data-i18n="faq.w3q">What goes in my profile?</summary><p data-i18n="faq.w3a">Your role, area, expected salary, your CV and a 60-second video intro. You can add your CV now or later in the app.</p></details>
+      <details><summary data-i18n="faq.w7q">How do I see who I invited?</summary><p data-i18n="faq.w7a">Tap "My invites" at the top of this page on the phone you signed up with. On another phone, open the "See who joined" link in your welcome email, or tap "Already joined? Get your invite link" under the form and we'll email it to you again.</p></details>
+      <details><summary data-i18n="faq.w3q">What goes in my profile?</summary><p data-i18n="faq.w3a">Your role, area, expected salary, your CV and a 60-second video intro. You'll add your CV and video in the app when we launch.</p></details>
       <details><summary data-i18n="faq.w4q">Will my current employer see me?</summary><p data-i18n="faq.w4a">No. You can block your company, and your name and photo stay hidden until you accept an offer.</p></details>
       <details><summary data-i18n="faq.w5q">Are the companies real?</summary><p data-i18n="faq.w5a">Every employer is verified with official company papers before they can contact anyone. No fake job ads.</p></details>
       <details><summary data-i18n="faq.w6q">When does wantd launch?</summary><p data-i18n="faq.w6a">Soon, starting in Greater Cairo. Everyone on the early list hears first, on WhatsApp.</p></details>
@@ -342,6 +367,7 @@
     <div class="faq" data-for="hire">
       <details><summary data-i18n="faq.h1q">How is this different from a job board?</summary><p data-i18n="faq.h1a">Job boards send you everyone who clicks apply. wantd sends you only the people who match your role, area and salary range, ranked by fit.</p></details>
       <details><summary data-i18n="faq.h2q">How does the invite reward work?</summary><p data-i18n="faq.h2a">After you join, you get a personal link. Share it with other companies or with people looking for work. When 5 of them join, your company gets 3 months of Pro, starting the day we launch.</p></details>
+      <details><summary data-i18n="faq.w7q">How do I see who I invited?</summary><p data-i18n="faq.w7a">Tap "My invites" at the top of this page on the phone you signed up with. On another phone, open the "See who joined" link in your welcome email, or tap "Already joined? Get your invite link" under the form and we'll email it to you again.</p></details>
       <details><summary data-i18n="faq.h3q">Which roles can we hire for?</summary><p data-i18n="faq.h3a">We're starting with customer service, sales and junior marketing roles in Greater Cairo, and adding more over time.</p></details>
       <details><summary data-i18n="faq.h4q">What does it cost?</summary><p data-i18n="faq.h4a">Joining the early list is free. We'll share plan pricing with you before launch, and Pro is free for 3 months if 5 people join with your link.</p></details>
       <details><summary data-i18n="faq.h5q">Why do we have to be verified?</summary><p data-i18n="faq.h5a">Verification keeps fake job ads off wantd. That's why candidates trust your invites and actually reply.</p></details>

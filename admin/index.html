@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>wantd Admin</title>
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="admin.css">
+<script src="../config.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
+<script src="admin.js" defer></script>
+</head>
+<body>
+
+<!-- Sign in -->
+<main class="login" id="login" hidden>
+  <form class="login-card" id="login-form">
+    <div class="brand"><img src="../assets/favicon.svg" width="36" height="36" alt=""><span>wantd</span><span class="tag">Admin</span></div>
+    <h1>Sign in</h1>
+    <div class="field"><label for="l-email">Email</label><input id="l-email" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="l-pass">Password</label><input id="l-pass" type="password" autocomplete="current-password" required></div>
+    <p class="error" id="login-error" role="alert" hidden></p>
+    <button class="btn primary" type="submit">Sign in</button>
+    <p class="muted small">Admins are added in Supabase (Authentication → Users) and listed in the <code>admins</code> table.</p>
+  </form>
+</main>
+
+<!-- App -->
+<div class="app" id="app" hidden>
+  <header class="top">
+    <div class="brand"><img src="../assets/favicon.svg" width="30" height="30" alt=""><span>wantd</span><span class="tag">Admin</span></div>
+    <button class="live-pill" id="live-pill" type="button" title="Visitors on the site in the last 45 seconds"><i></i><b id="live-count">0</b> live now</button>
+    <div class="top-right">
+      <label class="sr" for="range">Date range</label>
+      <select id="range">
+        <option value="today">Today</option>
+        <option value="7" selected>Last 7 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="90">Last 90 days</option>
+        <option value="all">All time</option>
+      </select>
+      <button class="btn ghost" id="refresh" type="button" title="Refresh">↻</button>
+      <span class="who muted small" id="who"></span>
+      <button class="btn ghost" id="signout" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist">
+    <button role="tab" data-view="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-view="live">Live</button>
+    <button role="tab" data-view="map">Map</button>
+    <button role="tab" data-view="signups">Sign-ups</button>
+    <button role="tab" data-view="referrals">Referrals</button>
+    <button role="tab" data-view="visitors">Visitors</button>
+    <button role="tab" data-view="activity">Activity</button>
+    <button role="tab" data-view="settings">Settings</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <section class="view" data-view="overview">
+    <div class="kpis" id="kpis"></div>
+
+    <div class="grid two">
+      <div class="panel">
+        <div class="panel-head"><h2>Unique visitors per day</h2></div>
+        <div class="chart-box"><canvas id="ch-visitors" role="img" aria-label="Unique visitors per day"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Sign-ups per day</h2>
+          <div class="legend"><span><i style="background:var(--c-work)"></i>Job seekers</span><span><i style="background:var(--c-hire)"></i>Companies</span></div>
+        </div>
+        <div class="chart-box"><canvas id="ch-signups" role="img" aria-label="Sign-ups per day, job seekers and companies"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid three">
+      <div class="panel"><div class="panel-head"><h2>Funnel</h2><span class="muted small">unique visitors</span></div><div id="funnel" class="bars"></div></div>
+      <div class="panel"><div class="panel-head"><h2>Top areas</h2><button class="link" data-goto="map">Open map →</button></div><div id="cities" class="bars"></div></div>
+      <div class="panel"><div class="panel-head"><h2>Traffic sources</h2><span class="muted small">visitors · sign-ups</span></div><div id="sources" class="bars"></div></div>
+    </div>
+
+    <div class="grid three">
+      <div class="panel"><div class="panel-head"><h2>Campaigns</h2><span class="muted small">utm_campaign</span></div><div id="campaigns" class="bars"></div></div>
+      <div class="panel"><div class="panel-head"><h2>Devices & apps</h2></div><div id="devices" class="bars"></div><div id="browsers" class="bars mt"></div></div>
+      <div class="panel"><div class="panel-head"><h2>Engagement</h2></div><div id="engagement" class="bars"></div></div>
+    </div>
+
+    <div class="grid three">
+      <div class="panel"><div class="panel-head"><h2>Language</h2></div><div id="langs" class="bars"></div></div>
+      <div class="panel"><div class="panel-head"><h2>Scroll depth</h2><span class="muted small">visitors reaching</span></div><div id="scroll" class="bars"></div></div>
+      <div class="panel"><div class="panel-head"><h2>Sharing</h2><span class="muted small">taps</span></div><div id="shares" class="bars"></div></div>
+    </div>
+  </section>
+
+  <!-- LIVE -->
+  <section class="view" data-view="live" hidden>
+    <div class="grid live-grid">
+      <div class="panel">
+        <div class="panel-head"><h2><span class="pulse"></span> On the site right now</h2><span class="muted small">updates every 10 s</span></div>
+        <div class="table-wrap"><table class="table" id="live-table">
+          <thead><tr><th>Where</th><th>Device</th><th>Tab</th><th>Lang</th><th>Time on site</th><th>Pages</th><th>Last action</th><th>Source</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Live map</h2></div>
+        <div class="map small-map" id="live-map"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Latest activity</h2></div>
+      <ul class="feed" id="feed"></ul>
+    </div>
+  </section>
+
+  <!-- MAP -->
+  <section class="view" data-view="map" hidden>
+    <div class="panel map-panel">
+      <div class="panel-head">
+        <h2>Where visitors are</h2>
+        <div class="map-toggles">
+          <label><input type="checkbox" id="layer-visitors" checked> <i class="dot" style="background:var(--c-visitors)"></i>Visitors</label>
+          <label><input type="checkbox" id="layer-signups" checked> <i class="dot ring" style="border-color:var(--c-work)"></i>Sign-ups</label>
+          <label><input type="checkbox" id="layer-live" checked> <i class="dot" style="background:var(--ok)"></i>Live</label>
+        </div>
+      </div>
+      <div class="map-layout">
+        <div class="map big-map" id="map"></div>
+        <div class="map-side">
+          <h3>Areas</h3>
+          <div class="table-wrap"><table class="table compact" id="geo-table"><thead><tr><th>Area</th><th class="num">Visitors</th><th class="num">Sign-ups</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+      <p class="muted small">Location is approximate (city level) and comes from the visitor's network, not GPS.</p>
+    </div>
+  </section>
+
+  <!-- SIGN-UPS -->
+  <section class="view" data-view="signups" hidden>
+    <div class="toolbar">
+      <input type="search" id="su-search" placeholder="Search name, company, phone, email, code…">
+      <select id="su-type"><option value="">Everyone</option><option value="candidate">Job seekers</option><option value="employer">Companies</option></select>
+      <select id="su-status"><option value="">Any status</option><option value="new">New</option><option value="contacted">Contacted</option><option value="onboarded">Onboarded</option><option value="not_a_fit">Not a fit</option></select>
+      <select id="su-pro"><option value="">Pro: any</option><option value="yes">Pro unlocked</option><option value="no">No Pro</option></select>
+      <span class="spacer"></span>
+      <span class="muted small" id="su-count"></span>
+      <button class="btn ghost" id="su-export" type="button">Export CSV</button>
+      <button class="btn primary" id="su-add" type="button">+ Add sign-up</button>
+    </div>
+    <div class="panel flush">
+      <div class="table-wrap"><table class="table clickable" id="su-table">
+        <thead><tr><th>Joined</th><th>Type</th><th>Name / company</th><th>WhatsApp</th><th>Email</th><th>City</th><th>Role / hiring for</th><th class="num">Invites</th><th>Invited by</th><th>Pro</th><th>Status</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- REFERRALS -->
+  <section class="view" data-view="referrals" hidden>
+    <div class="kpis" id="ref-kpis"></div>
+    <div class="panel flush">
+      <div class="table-wrap"><table class="table" id="ref-table">
+        <thead><tr><th>#</th><th>Who</th><th>Type</th><th>Code</th><th>Progress</th><th>Joined with their link</th><th>Pro</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- VISITORS -->
+  <section class="view" data-view="visitors" hidden>
+    <div class="toolbar">
+      <input type="search" id="vi-search" placeholder="Search city, country, device, browser, source…">
+      <select id="vi-filter"><option value="">All visitors</option><option value="signed">Signed up</option><option value="not">Didn't sign up</option><option value="returning">Returning (2+ visits)</option></select>
+      <span class="spacer"></span>
+      <span class="muted small" id="vi-count"></span>
+      <button class="btn ghost" id="vi-export" type="button">Export CSV</button>
+    </div>
+    <div class="panel flush">
+      <div class="table-wrap"><table class="table clickable" id="vi-table">
+        <thead><tr><th>Last seen</th><th>First seen</th><th>Location</th><th>Device</th><th>App / browser</th><th>Lang</th><th class="num">Visits</th><th>First source</th><th>Signed up</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- ACTIVITY -->
+  <section class="view" data-view="activity" hidden>
+    <div class="toolbar">
+      <select id="ev-name"><option value="">All events</option></select>
+      <span class="spacer"></span>
+      <span class="muted small" id="ev-count"></span>
+      <button class="btn ghost" id="ev-export" type="button">Export CSV</button>
+    </div>
+    <div class="panel flush">
+      <div class="table-wrap"><table class="table" id="ev-table">
+        <thead><tr><th>When</th><th>Event</th><th>Details</th><th>Where</th><th>Device</th><th>Visitor</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" data-view="settings" hidden>
+    <div class="grid two">
+      <div class="panel">
+        <div class="panel-head"><h2>Admins</h2></div>
+        <p class="muted small">People here can sign in to this dashboard. Each one also needs a user in Supabase → Authentication → Users.</p>
+        <ul class="admins" id="admins"></ul>
+        <form class="inline-form" id="admin-add"><input type="email" id="admin-email" placeholder="name@email.com" required><button class="btn primary" type="submit">Add admin</button></form>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>This browser</h2></div>
+        <label class="switch"><input type="checkbox" id="notrack"> <span>Don't count my own visits to the site from this browser</span></label>
+        <p class="muted small">Do this on every phone and laptop you use to check the site, so your own visits don't skew the numbers. On a phone you can also open <code>yourdomain.com/?notrack=1</code> once.</p>
+        <div class="panel-head mt"><h2>Clean up</h2></div>
+        <p class="muted small">Delete analytics older than a date. Sign-ups are never touched.</p>
+        <form class="inline-form" id="purge"><input type="date" id="purge-date" required><button class="btn danger" type="submit">Delete old analytics</button></form>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Sign-up editor -->
+<dialog class="drawer" id="editor">
+  <form method="dialog" id="ed-form">
+    <div class="drawer-head">
+      <h2 id="ed-title">Edit sign-up</h2>
+      <button class="btn ghost" value="cancel" type="submit" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="ed-grid">
+        <div class="field"><label for="ed-type">Type</label><select id="ed-type" name="type"><option value="candidate">Job seeker</option><option value="employer">Company</option></select></div>
+        <div class="field"><label for="ed-status">Status</label><select id="ed-status" name="status"><option value="new">New</option><option value="contacted">Contacted</option><option value="onboarded">Onboarded</option><option value="not_a_fit">Not a fit</option></select></div>
+        <div class="field wide emp"><label for="ed-company">Company</label><input id="ed-company" name="company" maxlength="160"></div>
+        <div class="field"><label for="ed-name">Name</label><input id="ed-name" name="name" maxlength="120" required></div>
+        <div class="field"><label for="ed-phone">WhatsApp</label><input id="ed-phone" name="phone" pattern="01[0125][0-9]{8}" required></div>
+        <div class="field wide"><label for="ed-email">Email</label><input id="ed-email" name="email" type="email" maxlength="200"></div>
+        <div class="field"><label for="ed-city">City</label><select id="ed-city" name="city"></select></div>
+        <div class="field"><label for="ed-lang">Language</label><select id="ed-lang" name="lang"><option value="en">English</option><option value="ar">Arabic</option></select></div>
+        <div class="field cand"><label for="ed-role">Role wanted</label><select id="ed-role" name="role"></select></div>
+        <div class="field cand"><label for="ed-employed">Currently employed</label><select id="ed-employed" name="employed"><option value="false">No</option><option value="true">Yes</option></select></div>
+        <div class="field emp"><label for="ed-hiring">Hiring for</label><select id="ed-hiring" name="hiring_for"></select></div>
+        <div class="field emp"><label for="ed-volume">Hires / month</label><select id="ed-volume" name="volume"><option>1–2</option><option>3–10</option><option>11–30</option><option>30+</option></select></div>
+        <div class="field emp"><label for="ed-size">Company size</label><select id="ed-size" name="company_size"><option>1–10</option><option>11–50</option><option>51–200</option><option>201–1,000</option><option>1,000+</option></select></div>
+        <div class="field"><label for="ed-ref">Invite code</label><input id="ed-ref" name="ref_code" maxlength="10" class="mono"></div>
+        <div class="field"><label for="ed-by">Invited by (code)</label><input id="ed-by" name="referred_by" maxlength="10" class="mono"></div>
+        <div class="field wide"><label class="switch"><input type="checkbox" id="ed-pro" name="pro"> <span>Pro unlocked</span></label></div>
+        <div class="field wide"><label for="ed-notes">Notes</label><textarea id="ed-notes" name="notes" rows="4" maxlength="4000"></textarea></div>
+      </div>
+      <dl class="meta" id="ed-meta"></dl>
+      <p class="error" id="ed-error" role="alert" hidden></p>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn danger" type="button" id="ed-delete">Delete</button>
+      <a class="btn ghost" id="ed-wa" target="_blank" rel="noopener">WhatsApp</a>
+      <button class="btn ghost" type="button" id="ed-resend">Resend invite email</button>
+      <span class="spacer"></span>
+      <button class="btn primary" type="button" id="ed-save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Visitor timeline -->
+<dialog class="drawer" id="visitor">
+  <div class="drawer-head"><h2>Visitor</h2><button class="btn ghost" type="button" data-close aria-label="Close">✕</button></div>
+  <div class="drawer-body">
+    <dl class="meta" id="vi-meta"></dl>
+    <h3>Timeline</h3>
+    <ul class="feed" id="vi-feed"></ul>
+  </div>
+  <div class="drawer-foot">
+    <button class="btn danger" type="button" id="vi-delete">Delete visitor & their analytics</button>
+    <span class="spacer"></span>
+    <button class="btn ghost" type="button" data-close>Close</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

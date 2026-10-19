@@ -5,8 +5,6 @@
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
   var GOAL = 5;
-  var CV_MAX = 5 * 1024 * 1024;
-  var CV_EXT = /\.(pdf|docx?)$/i;
 
   /* ------------------------------------------------------------------
      Copy. English lives in index.html (captured on load); Arabic below.
@@ -15,6 +13,35 @@
     'skip': 'انتقل للمحتوى',
     'nav.how': 'إزاي بيشتغل',
     'nav.faq': 'أسئلة',
+    'nav.me': 'دعواتي',
+    'f.refCode': 'كود الدعوة',
+    'form.already': 'سجّلت قبل كده؟ هات لينك الدعوة بتاعك',
+    'look.title': 'هات لينك الدعوة بتاعك',
+    'look.text': 'اكتب الإيميل اللي سجّلت بيه، وهنبعتلك لينك الدعوة بتاعك وتشوف مين سجّل بيه.',
+    'look.submit': 'ابعتلي اللينك',
+    'look.sent': 'شوف الإيميل بتاعك. لو الإيميل ده في القائمة، لينك الدعوة في الطريق.',
+    'look.back': '→ ارجع للتسجيل',
+    'done.joined': 'سجّلوا من اللينك بتاعك',
+    'done.code': 'الكود',
+    'done.saveHint': 'نصيحة: بعتنالك على الإيميل لينك خاص "شوف مين سجّل"، تقدر تتابع منه من أي موبايل.',
+    'pro.w1': '<b>تظهر الأول</b> في قائمة كل شركة',
+    'pro.w2': '<b>تعرف أنهي شركات شافت</b> بروفايلك',
+    'pro.w3': '<b>معلومات المرتبات</b>: الشركات بتدفع كام في مجالك ومنطقتك',
+    'pro.w4': '<b>Boost ببلاش كل أسبوع</b>: في أول القائمة لمدة ٢٤ ساعة',
+    'pro.w5': '<b>تتطابق مع وظايف أكتر</b>، مش بس اختيارك الأول',
+    'pro.w6': '<b>مراجعة البروفايل والفيديو</b> من فريق wantd',
+    'pro.w7': '<b>تشوف الشركات الجديدة الأول</b> قبل أي حد',
+    'pro.w8': '<b>شارة Pro موثّقة</b> بتخليك مميز',
+    'pro.h1': '<b>إعلانات وظايف مميزة</b> في الأول قدام المرشحين',
+    'pro.h2': '<b>وصول لـ Open to Offers</b>: ناس شغّالة ومستعدة لفرصة أحسن',
+    'pro.h3': '<b>قوايم مرشحين متفرزة</b> لكل وظيفة',
+    'pro.h4': '<b>مؤشرات المرتبات</b> لكل وظيفة بتوظّف فيها',
+    'pro.h5': '<b>جدولة مقابلات بالجملة</b> بضغطة واحدة',
+    'pro.h6': '<b>وظايف من غير حد</b> وحسابات لفريقك',
+    'pro.h7': '<b>شارة شركة موثّقة</b> المرشحين بيثقوا فيها',
+    'pro.h8': '<b>مسؤول توظيف مخصص</b> ليكم على واتساب',
+    'faq.w7q': 'أشوف مين سجّل من الدعوة بتاعتي إزاي؟',
+    'faq.w7a': 'دوس "دعواتي" فوق في الصفحة من نفس الموبايل اللي سجّلت منه. ولو من موبايل تاني، افتح لينك "شوف مين سجّل" في إيميل الترحيب، أو دوس "سجّلت قبل كده؟ هات لينك الدعوة بتاعك" تحت الفورم وهنبعتهولك تاني.',
     'nav.lang': 'English',
 
     'hero.eyebrow': 'وصول مبكر · القاهرة الكبرى',
@@ -40,10 +67,7 @@
     'f.email': 'الإيميل',
     'f.emailHint': 'هنبعتلك لينك الدعوة بتاعك على الإيميل.',
     'f.role': 'الوظيفة اللي عايزها',
-    'f.cv': 'السي ڤي بتاعك',
     'f.optional': '(اختياري)',
-    'f.cvPick': 'ارفع السي ڤي',
-    'f.cvHint': 'PDF أو Word، لحد ٥ ميجا',
     'f.employed': 'أنا شغّال حاليًا',
     'f.employedText': 'خلّيني مخفي، وابعتلي بس العروض اللي أحسن من مرتبي الحالي.',
     'f.company': 'اسم الشركة',
@@ -83,14 +107,6 @@
     'pro.title': 'اعزم ٥ من صحابك.<br><span class="grad-text">وخد Pro ببلاش ٣ شهور.</span>',
     'pro.ledeWork': 'كل عضو في القائمة المبكرة بياخد لينك دعوة خاص بيه. لما ٥ من صحابك يسجّلوا بيه، Pro بتاعك لمدة ٣ شهور من يوم الإطلاق.',
     'pro.ledeHire': 'كل شركة في القائمة المبكرة بتاخد لينك دعوة خاص بيها. لما ٥ شركات أو باحثين عن شغل يسجّلوا بيه، شركتك تاخد Pro لمدة ٣ شهور من يوم الإطلاق.',
-    'pro.w1': '<b>تظهر الأول</b> في قائمة كل شركة',
-    'pro.w2': '<b>تتطابق مع وظايف أكتر</b>، مش بس اختيارك الأول',
-    'pro.w3': '<b>تعرف أنهي شركات شافت</b> بروفايلك',
-    'pro.w4': '<b>شارة Pro موثّقة</b> بتخليك مميز',
-    'pro.h1': '<b>إعلانات وظايف مميزة</b> في الأول قدام المرشحين',
-    'pro.h2': '<b>وصول لـ Open to Offers</b>: ناس شغّالة ومستعدة لفرصة أحسن',
-    'pro.h3': '<b>قوايم مرشحين متفرزة</b> لكل وظيفة',
-    'pro.h4': '<b>جدولة مقابلات بالجملة</b> بضغطة واحدة',
     'pro.s1': 'سجّل في القائمة المبكرة',
     'pro.s2': 'شارك لينك الدعوة',
     'pro.s3': '٥ يسجّلوا ← Pro يتفتح',
@@ -137,7 +153,7 @@
     'faq.w2q': 'مكافأة الدعوة بتشتغل إزاي؟',
     'faq.w2a': 'بعد ما تسجّل بتاخد لينك خاص بيك (وبنبعتهولك على الإيميل كمان). لما ٥ من صحابك يسجّلوا في wantd من خلاله، بتفتح Pro لمدة ٣ شهور تبدأ يوم الإطلاق. وهنبعتلك إيميل مع كل صاحب يسجّل.',
     'faq.w3q': 'إيه اللي بيكون في البروفايل؟',
-    'faq.w3a': 'الوظيفة اللي عايزها، منطقتك، المرتب اللي متوقعه، السي ڤي بتاعك، وفيديو تعريفي ٦٠ ثانية. تقدر ترفع السي ڤي دلوقتي أو بعدين من الأبلكيشن.',
+    'faq.w3a': 'الوظيفة اللي عايزها، منطقتك، المرتب اللي متوقعه، السي ڤي بتاعك، وفيديو تعريفي ٦٠ ثانية. هتضيف السي ڤي والفيديو من الأبلكيشن لما نفتح.',
     'faq.w4q': 'شركتي الحالية هتشوفني؟',
     'faq.w4a': 'لأ. تقدر تحجب شركتك، واسمك وصورتك بيفضلوا مخفيين لحد ما توافق على عرض.',
     'faq.w5q': 'الشركات حقيقية؟',
@@ -171,16 +187,15 @@
       errEmail: 'Add your email so we can send you your invite link.',
       errWorkEmail: 'Add a work email so we can reach you.',
       errCompany: 'Add your company name.',
-      errCvType: 'Your CV needs to be a PDF or Word file.',
-      errCvSize: 'Your CV is over 5 MB. Try a smaller file.',
       errConfig: "Sign-ups aren't connected yet. Add your Supabase details in config.js.",
       errNetwork: "We couldn't save your spot. Check your connection and try again.",
       saving: 'Saving…',
+      sending: 'Sending…',
       copied: 'Copied',
       copyFallback: 'Press Ctrl+C',
       doneWork: function (n) { return n ? "You're in, " + n + '.' : "You're in."; },
       doneHire: function (c) { return c ? c + ' is on the list.' : "You're on the list."; },
-      doneMe: 'Your invite progress',
+      doneBack: function (n) { return n ? 'Welcome back, ' + n + '.' : 'Your invites'; },
       emailed: function (e) { return 'We emailed your invite link to ' + e + '.'; },
       doneTextWork: "We'll message you on WhatsApp the day wantd opens.",
       doneTextHire: "We'll message you on WhatsApp before launch to set up your first role.",
@@ -189,7 +204,9 @@
       statusN: function (n, left) { return n + ' of 5 joined. ' + left + ' more to unlock Pro.'; },
       statusDone: 'Pro unlocked! 3 months free from launch day.',
       shareWork: 'I just joined wantd. Jobs find you instead of you hunting for them. Join the early list with my link: ',
-      shareHire: "We're on wantd. Companies get matched candidates, not piles of CVs. Join the early list: "
+      shareHire: "We're on wantd. Companies get matched candidates, not piles of CVs. Join the early list: ",
+      company: 'Company',
+      myInvites: 'My invites'
     },
     ar: {
       title: 'wantd | الشغل بيدوّر عليك',
@@ -198,16 +215,15 @@
       errEmail: 'اكتب إيميلك عشان نبعتلك لينك الدعوة.',
       errWorkEmail: 'اكتب إيميل الشغل عشان نقدر نتواصل معاك.',
       errCompany: 'اكتب اسم الشركة.',
-      errCvType: 'السي ڤي لازم يكون PDF أو Word.',
-      errCvSize: 'السي ڤي أكبر من ٥ ميجا. جرّب ملف أصغر.',
       errConfig: 'التسجيل لسه مش متوصّل. ضيف بيانات Supabase في config.js.',
       errNetwork: 'معرفناش نحفظ بياناتك. اتأكد من النت وجرّب تاني.',
       saving: 'بنحفظ…',
+      sending: 'بنبعت…',
       copied: 'اتنسخ',
       copyFallback: 'اضغط Ctrl+C',
       doneWork: function (n) { return n ? 'إنت معانا يا ' + n + '.' : 'إنت معانا.'; },
       doneHire: function (c) { return c ? c + ' في القائمة.' : 'إنتوا في القائمة.'; },
-      doneMe: 'تقدّم الدعوات بتاعك',
+      doneBack: function (n) { return n ? 'أهلًا تاني يا ' + n + '.' : 'دعواتك'; },
       emailed: function (e) { return 'بعتنا لينك الدعوة على ' + e + '.'; },
       doneTextWork: 'هنبعتلك على واتساب يوم ما wantd يفتح.',
       doneTextHire: 'هنكلمك على واتساب قبل الإطلاق عشان نجهّز أول وظيفة.',
@@ -216,7 +232,9 @@
       statusN: function (n, left) { return n + ' من ٥ سجّلوا. فاضل ' + left + ' وتفتح Pro.'; },
       statusDone: 'Pro اتفتح! ٣ شهور ببلاش من يوم الإطلاق.',
       shareWork: 'أنا سجّلت في wantd، الشغل هو اللي بيدوّر عليك. سجّل في القائمة المبكرة من اللينك ده: ',
-      shareHire: 'إحنا على wantd، الشركات بيوصلها مرشحين مناسبين مش كوم سي ڤيهات. سجّل من هنا: '
+      shareHire: 'إحنا على wantd، الشركات بيوصلها مرشحين مناسبين مش كوم سي ڤيهات. سجّل من هنا: ',
+      company: 'شركة',
+      myInvites: 'دعواتي'
     }
   };
 
@@ -225,10 +243,79 @@
      ------------------------------------------------------------------ */
   function get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
   function set(key, val) { try { if (val == null) localStorage.removeItem(key); else localStorage.setItem(key, val); } catch (e) {} }
-  function getMe() { try { return JSON.parse(get('wantd-me') || 'null'); } catch (e) { return null; } }
+  function sget(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
+  function sset(key, val) { try { sessionStorage.setItem(key, val); } catch (e) {} }
+  function getMe() { try { var m = JSON.parse(get('wantd-me') || 'null'); return m && m.token ? m : null; } catch (e) { return null; } }
+  function saveMe(m) { set('wantd-me', m ? JSON.stringify(m) : null); }
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+    });
+  }
 
   var params = new URLSearchParams(location.search);
   var CODE_RE = /^[A-Z0-9]{6,10}$/;
+  var TOKEN_RE = /^[a-z0-9]{24,64}$/;
+
+  /* ------------------------------------------------------------------
+     Backend (Supabase Edge Function `signup`)
+     ------------------------------------------------------------------ */
+  var cfg = window.WANTD_CONFIG || {};
+  var FN_URL = cfg.FUNCTION_URL || (cfg.SUPABASE_URL ? cfg.SUPABASE_URL.replace(/\/+$/, '') + '/functions/v1/signup' : '');
+  var fnHeaders = cfg.SUPABASE_ANON_KEY ? { apikey: cfg.SUPABASE_ANON_KEY } : {};
+
+  /* ------------------------------------------------------------------
+     Analytics: anonymous visitor id (this browser), session id (30 min idle),
+     batched events, a heartbeat every 15 s while the tab is visible so the
+     dashboard can show who's live. Add ?notrack=1 once to exclude a device.
+     ------------------------------------------------------------------ */
+  var A = (function () {
+    if (params.get('notrack') === '1') set('wantd-notrack', '1');
+    if (params.get('notrack') === '0') set('wantd-notrack', null);
+    var off = !FN_URL || get('wantd-notrack') === '1';
+    var vid = get('wantd-vid');
+    if (!vid) { vid = uuid(); set('wantd-vid', vid); }
+    var sid = sget('wantd-sid');
+    var last = Number(sget('wantd-sid-ts') || 0);
+    if (!sid || Date.now() - last > 30 * 60 * 1000) { sid = uuid(); sset('wantd-sid', sid); }
+    var touch = function () { sset('wantd-sid-ts', String(Date.now())); };
+    touch();
+
+    var queue = [];
+    var ctx = function () {
+      return {
+        lang: document.documentElement.lang, mode: document.body.getAttribute('data-mode'),
+        path: location.pathname + location.search.slice(0, 200),
+        ref: (params.get('ref') || '').toUpperCase().slice(0, 10),
+        utm_source: params.get('utm_source') || '', utm_medium: params.get('utm_medium') || '',
+        utm_campaign: params.get('utm_campaign') || '', referrer: document.referrer || ''
+      };
+    };
+    function flush(beacon) {
+      if (off || !queue.length) return;
+      var body = JSON.stringify({ vid: vid, sid: sid, events: queue.splice(0, 25), ctx: ctx() });
+      var url = FN_URL + '?action=track';
+      if (beacon && navigator.sendBeacon) { navigator.sendBeacon(url, new Blob([body], { type: 'text/plain' })); return; }
+      fetch(url, { method: 'POST', body: body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(function () {});
+    }
+    function track(name, props, now) {
+      if (off) return;
+      queue.push({ name: name, props: props || {}, t: Date.now() });
+      touch();
+      if (now) flush();
+    }
+    setInterval(function () { flush(); }, 5000);
+    setInterval(function () {
+      if (document.visibilityState === 'visible') { track('ping'); flush(); }
+    }, 15000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') flush(true);
+      else track('ping', null, true);
+    });
+    window.addEventListener('pagehide', function () { flush(true); });
+    return { track: track, vid: vid, sid: sid };
+  })();
 
   /* ------------------------------------------------------------------
      Language
@@ -241,7 +328,7 @@
   var lang = 'en';
   var dict = function () { return lang === 'ar' ? AR : EN; };
 
-  function setLang(l) {
+  function setLang(l, user) {
     lang = l === 'ar' ? 'ar' : 'en';
     var d = dict();
     document.documentElement.lang = lang;
@@ -253,9 +340,11 @@
     var btn = $('#lang-btn');
     btn.setAttribute('lang', lang === 'ar' ? 'en' : 'ar');
     btn.setAttribute('aria-label', lang === 'ar' ? 'Switch to English' : 'التحويل للعربي');
+    $('#my-invites').setAttribute('aria-label', MSG[lang].myInvites);
     document.title = MSG[lang].title;
     if (doneState) renderDone();
     set('wantd-lang', lang);
+    if (user) A.track('lang_switch', { lang: lang });
   }
 
   function initialLang() {
@@ -265,47 +354,62 @@
     if (saved === 'ar' || saved === 'en') return saved;
     return /^ar\b/i.test(navigator.language || '') ? 'ar' : 'en';
   }
-  $('#lang-btn').addEventListener('click', function () { setLang(lang === 'ar' ? 'en' : 'ar'); });
+  $('#lang-btn').addEventListener('click', function () { setLang(lang === 'ar' ? 'en' : 'ar', true); });
 
   /* ------------------------------------------------------------------
      Mode: "I'm hiring" / "I want to work" drives the whole page
      ------------------------------------------------------------------ */
   var mode = 'work';
   var tabs = $$('[data-mode-btn]');
+  var form = $('#signup');
+  var card = $('#join');
 
-  function setMode(m) {
-    mode = m === 'hire' ? 'hire' : 'work';
+  function setMode(m, user) {
+    var next = m === 'hire' ? 'hire' : 'work';
+    if (user && next !== mode) A.track('mode_switch', { mode: next });
+    mode = next;
     document.body.setAttribute('data-mode', mode);
     tabs.forEach(function (t) {
       var on = t.getAttribute('data-mode-btn') === mode;
       t.setAttribute('aria-selected', on);
       t.tabIndex = on ? 0 : -1;
     });
-    $('#signup').setAttribute('aria-labelledby', 'tab-' + mode);
+    form.setAttribute('aria-labelledby', 'tab-' + mode);
     $('.error', form).hidden = true;
   }
 
   tabs.forEach(function (t, i) {
-    t.addEventListener('click', function () { setMode(t.getAttribute('data-mode-btn')); });
+    t.addEventListener('click', function () { setMode(t.getAttribute('data-mode-btn'), true); });
     t.addEventListener('keydown', function (ev) {
       var dir = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
       if (!dir) return;
       if (document.documentElement.dir === 'rtl') dir = -dir;
       var next = tabs[(i + dir + tabs.length) % tabs.length];
-      setMode(next.getAttribute('data-mode-btn'));
+      setMode(next.getAttribute('data-mode-btn'), true);
       next.focus();
     });
   });
   $$('[data-go]').forEach(function (a) {
-    a.addEventListener('click', function () { setMode(a.getAttribute('data-go')); });
+    a.addEventListener('click', function () { setMode(a.getAttribute('data-go'), true); A.track('cta_click', { target: 'final_' + a.getAttribute('data-go') }); });
   });
+
+  /* ------------------------------------------------------------------
+     Views inside the card: form | lookup | done
+     ------------------------------------------------------------------ */
+  function showView(name) {
+    $('.form-view', card).hidden = name !== 'form';
+    $('.lookup-view', card).hidden = name !== 'lookup';
+    $('.done-view', card).hidden = name !== 'done';
+  }
 
   /* ------------------------------------------------------------------
      Referral + attribution capture
      ------------------------------------------------------------------ */
   var incomingRef = (params.get('ref') || '').toUpperCase();
   if (CODE_RE.test(incomingRef)) set('wantd-ref', incomingRef);
-  var ref = get('wantd-ref') || (CODE_RE.test(incomingRef) ? incomingRef : '');
+  var ref = get('wantd-ref') || '';
+  var refInput = $('#ref-code');
+  if (ref) refInput.value = ref;
 
   var attribution = {
     utm_source: (params.get('utm_source') || '').slice(0, 100),
@@ -314,36 +418,27 @@
     referrer: (document.referrer || '').slice(0, 500)
   };
 
-  /* ------------------------------------------------------------------
-     Backend (Supabase Edge Function `signup`)
-     ------------------------------------------------------------------ */
-  var cfg = window.WANTD_CONFIG || {};
-  var FN_URL = cfg.FUNCTION_URL || (cfg.SUPABASE_URL ? cfg.SUPABASE_URL.replace(/\/+$/, '') + '/functions/v1/signup' : '');
-  var fnHeaders = cfg.SUPABASE_ANON_KEY ? { apikey: cfg.SUPABASE_ANON_KEY } : {};
-
   async function submitSignup(fd) {
     if (!FN_URL) { var e = new Error('config'); e.code = 'config'; throw e; }
-    var res = await fetch(FN_URL, { method: 'POST', headers: fnHeaders, body: fd });
+    var res = await fetch(FN_URL + '?action=signup', { method: 'POST', headers: fnHeaders, body: fd });
     var data = {};
     try { data = await res.json(); } catch (x) {}
     if (!res.ok) { var err = new Error(data.error || ('HTTP ' + res.status)); err.code = data.error || 'network'; throw err; }
     return data;
   }
 
-  async function fetchStatus(code) {
+  async function fetchStatus(token) {
     if (!FN_URL) return null;
     try {
-      var res = await fetch(FN_URL + '?code=' + encodeURIComponent(code), { headers: fnHeaders });
+      var res = await fetch(FN_URL + '?token=' + encodeURIComponent(token), { headers: fnHeaders });
       if (!res.ok) return null;
       return await res.json();
     } catch (e) { return null; }
   }
 
   /* ------------------------------------------------------------------
-     Form
+     Sign-up form
      ------------------------------------------------------------------ */
-  var form = $('#signup');
-  var card = $('#join');
   var submitBtn = $('button[type="submit"]', form);
 
   function cleanPhone(v) {
@@ -359,44 +454,20 @@
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   var v = function (id) { var el = document.getElementById(id); return el ? String(el.value).trim() : ''; };
 
-  function fail(msg, fieldId) {
-    var err = $('.error', form);
+  function fail(f, msg, fieldId) {
+    var err = $('.error', f);
     err.textContent = msg;
     err.hidden = false;
-    $$('[aria-invalid]', form).forEach(function (el) { el.removeAttribute('aria-invalid'); });
-    var f = fieldId && document.getElementById(fieldId);
-    if (f) { f.setAttribute('aria-invalid', 'true'); f.focus(); }
+    $$('[aria-invalid]', f).forEach(function (el) { el.removeAttribute('aria-invalid'); });
+    var el = fieldId && document.getElementById(fieldId);
+    if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); }
   }
 
+  var started = {};
   form.addEventListener('input', function (ev) {
     if (ev.target.hasAttribute('aria-invalid')) ev.target.removeAttribute('aria-invalid');
+    if (!started[mode]) { started[mode] = true; A.track('form_start', { mode: mode }, true); }
   });
-
-  // CV picker
-  var cvInput = $('#w-cv');
-  var drop = cvInput.closest('.drop');
-  function showCv() {
-    var f = cvInput.files && cvInput.files[0];
-    drop.classList.toggle('has-file', !!f);
-    $('.drop-file', drop).hidden = !f;
-    $('[data-i18n="f.cvPick"]', drop).hidden = !!f;
-    $('.drop-clear', drop).hidden = !f;
-    $('.drop-icon', drop).textContent = f ? '✓' : '↑';
-    if (f) $('.drop-file', drop).textContent = f.name;
-  }
-  cvInput.addEventListener('change', function () {
-    var f = cvInput.files && cvInput.files[0];
-    $('.error', form).hidden = true;
-    if (f && !CV_EXT.test(f.name)) { cvInput.value = ''; fail(MSG[lang].errCvType); }
-    else if (f && f.size > CV_MAX) { cvInput.value = ''; fail(MSG[lang].errCvSize); }
-    showCv();
-  });
-  $('.drop-clear', drop).addEventListener('click', function (ev) {
-    ev.preventDefault(); ev.stopPropagation();
-    cvInput.value = ''; showCv();
-  });
-  ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function () { drop.classList.add('dragging'); }); });
-  ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function () { drop.classList.remove('dragging'); }); });
 
   form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
@@ -405,8 +476,6 @@
     var hire = mode === 'hire';
     var p = hire ? 'h-' : 'w-';
 
-    var fd = new FormData();
-    fd.append('website', form.elements.website.value);
     if (form.elements.website.value) { showDone({ type: hire ? 'employer' : 'candidate', code: null, count: 0 }); return; }
 
     var name = v(p + 'name');
@@ -414,17 +483,21 @@
     var email = v(p + 'email');
     var company = v('h-company');
 
-    if (hire && company.length < 2) return fail(m.errCompany, 'h-company');
-    if (name.length < 2) return fail(m.errName, p + 'name');
-    if (!PHONE_RE.test(phone)) return fail(m.errPhone, p + 'phone');
-    if (!EMAIL_RE.test(email)) return fail(hire ? m.errWorkEmail : m.errEmail, p + 'email');
+    var bad = function (code, msg, id) { A.track('form_error', { mode: mode, field: code }); fail(form, msg, id); };
+    if (hire && company.length < 2) return bad('company', m.errCompany, 'h-company');
+    if (name.length < 2) return bad('name', m.errName, p + 'name');
+    if (!PHONE_RE.test(phone)) return bad('phone', m.errPhone, p + 'phone');
+    if (!EMAIL_RE.test(email)) return bad('email', hire ? m.errWorkEmail : m.errEmail, p + 'email');
 
+    var fd = new FormData();
     fd.append('type', hire ? 'employer' : 'candidate');
     fd.append('lang', lang);
     fd.append('name', name);
     fd.append('phone', phone);
     fd.append('email', email);
     fd.append('city', v(p + 'city'));
+    fd.append('vid', A.vid);
+    fd.append('sid', A.sid);
     if (hire) {
       fd.append('company', company);
       fd.append('hiring_for', v('h-hiring'));
@@ -433,64 +506,106 @@
     } else {
       fd.append('role', v('w-role'));
       fd.append('employed', $('#w-employed').checked ? 'true' : 'false');
-      var cv = cvInput.files && cvInput.files[0];
-      if (cv) fd.append('cv', cv, cv.name);
     }
-    if (ref) fd.append('ref', ref);
+    var typed = refInput.value.trim().toUpperCase();
+    var useRef = CODE_RE.test(typed) ? typed : ref;
+    if (useRef) fd.append('ref', useRef);
     Object.keys(attribution).forEach(function (k) { if (attribution[k]) fd.append(k, attribution[k]); });
 
     submitBtn.disabled = true;
     var saving = document.createElement('span');
-    saving.className = 'saving';
     saving.textContent = m.saving;
     submitBtn.appendChild(saving);
-    $$('[data-for]', submitBtn).forEach(function (s) { s.style.visibility = 'hidden'; s.style.position = 'absolute'; });
+    var labels = $$('[data-for]', submitBtn);
+    labels.forEach(function (s) { s.style.position = 'absolute'; s.style.visibility = 'hidden'; });
 
     try {
       var res = await submitSignup(fd);
       var state = {
         type: hire ? 'employer' : 'candidate',
-        code: res.code, count: res.count || 0, duplicate: !!res.duplicate,
-        first: name.split(/\s+/)[0], company: company, email: email
+        code: res.code, token: res.token, count: res.count || 0, duplicate: !!res.duplicate,
+        first: name.split(/\s+/)[0], company: company, email: email, referrals: []
       };
-      if (res.code) set('wantd-me', JSON.stringify(state));
+      if (res.token) saveMe(state);
       showDone(state);
+      if (res.duplicate) refreshProgress();
     } catch (e) {
       if (window.console) console.error(e);
-      var map = {
-        config: m.errConfig, name: m.errName, company: m.errCompany,
-        phone: m.errPhone, email: hire ? m.errWorkEmail : m.errEmail,
-        cv_type: m.errCvType, cv_size: m.errCvSize
-      };
+      var map = { config: m.errConfig, name: m.errName, company: m.errCompany, phone: m.errPhone, email: hire ? m.errWorkEmail : m.errEmail };
       var fields = { name: p + 'name', company: 'h-company', phone: p + 'phone', email: p + 'email' };
-      fail(map[e.code] || m.errNetwork, fields[e.code]);
+      A.track('form_error', { mode: mode, field: e.code || 'network' });
+      fail(form, map[e.code] || m.errNetwork, fields[e.code]);
     } finally {
       submitBtn.disabled = false;
       saving.remove();
-      $$('[data-for]', submitBtn).forEach(function (s) { s.style.visibility = ''; s.style.position = ''; });
+      labels.forEach(function (s) { s.style.position = ''; s.style.visibility = ''; });
     }
   });
 
   /* ------------------------------------------------------------------
-     After sign-up: invite link + Pro progress
+     "Already joined? Get your invite link"
+     ------------------------------------------------------------------ */
+  var lookup = $('#lookup');
+  function openLookup() {
+    showView('lookup');
+    $('.look-sent', card).hidden = true;
+    lookup.hidden = false;
+    $('#look-email').focus({ preventScroll: true });
+  }
+  $('.open-lookup', card).addEventListener('click', openLookup);
+  $('.close-lookup', card).addEventListener('click', function () { showView(doneState ? 'done' : 'form'); });
+  lookup.addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var email = v('look-email');
+    if (!EMAIL_RE.test(email)) return fail(lookup, MSG[lang].errEmail, 'look-email');
+    if (!FN_URL) return fail(lookup, MSG[lang].errConfig);
+    var btn = $('button', lookup);
+    btn.disabled = true; btn.textContent = MSG[lang].sending;
+    try {
+      await fetch(FN_URL + '?action=resend', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ email: email, lang: lang }) });
+      A.track('lookup_request', {}, true);
+      lookup.hidden = true;
+      $('.look-sent', card).hidden = false;
+    } catch (e) {
+      fail(lookup, MSG[lang].errNetwork);
+    } finally {
+      btn.disabled = false; btn.innerHTML = dict()['look.submit'];
+    }
+  });
+
+  /* ------------------------------------------------------------------
+     After sign-up: invite link, who joined, Pro progress
      ------------------------------------------------------------------ */
   var doneState = null;
   var linkBase = location.origin + location.pathname.replace(/index\.html$/, '');
   var inviteLink = function (code) { return linkBase + '?ref=' + code; };
 
+  function ago(iso) {
+    var s = (Date.now() - new Date(iso).getTime()) / 1000;
+    try {
+      var rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+      if (s < 3600) return rtf.format(-Math.max(1, Math.round(s / 60)), 'minute');
+      if (s < 86400) return rtf.format(-Math.round(s / 3600), 'hour');
+      return rtf.format(-Math.round(s / 86400), 'day');
+    } catch (e) { return ''; }
+  }
+
   function renderDone() {
     var m = MSG[lang];
     var s = doneState;
     var hire = s.type === 'employer';
-    var title = s.meOnly ? m.doneMe : (hire ? m.doneHire(s.company) : m.doneWork(s.first));
+    var title = s.returning ? m.doneBack(hire ? s.company : s.first) : (hire ? m.doneHire(s.company) : m.doneWork(s.first));
     $('.done-title', card).textContent = title;
 
     var text = s.duplicate ? m.dup : (s.email ? m.emailed(s.email) + ' ' : '') + (hire ? m.doneTextHire : m.doneTextWork);
-    $('.done-text', card).textContent = s.meOnly ? '' : text;
-    $('.done-text', card).hidden = !!s.meOnly;
+    $('.done-text', card).textContent = text;
+    $('.done-text', card).hidden = !!s.returning;
+    $('.save-hint', card).hidden = !!s.returning;
 
     var link = s.code ? inviteLink(s.code) : linkBase;
     $('#ref-link').value = link.replace(/^https?:\/\//, '');
+    $('.my-code', card).textContent = s.code || '';
+    $('.code-pill', card).hidden = !s.code;
     $('.wa', card).href = 'https://wa.me/?text=' + encodeURIComponent((hire ? m.shareHire : m.shareWork) + link);
 
     var n = Math.min(s.count || 0, GOAL);
@@ -504,41 +619,59 @@
       li.textContent = on ? '' : String(i + 1);
     });
     $('.pp-status', pp).textContent = n >= GOAL ? m.statusDone : (n === 0 ? m.status0 : m.statusN(n, GOAL - n));
+
+    var list = $('.joined-list', card);
+    list.textContent = '';
+    (s.referrals || []).forEach(function (r) {
+      var li = document.createElement('li');
+      var av = document.createElement('span'); av.className = 'jav';
+      av.textContent = (r.name || '?').split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
+      var b = document.createElement('b'); b.textContent = r.name;
+      li.appendChild(av); li.appendChild(b);
+      if (r.type === 'employer') { var t = document.createElement('span'); t.className = 'fine'; t.textContent = '· ' + m.company; li.appendChild(t); }
+      var when = document.createElement('small'); when.textContent = ago(r.at); li.appendChild(when);
+      list.appendChild(li);
+    });
+    $('.joined', card).hidden = !(s.referrals && s.referrals.length);
   }
 
   function showDone(state, opts) {
     doneState = state;
     setMode(state.type === 'employer' ? 'hire' : 'work');
-    $('.form-view', card).hidden = true;
-    $('.done-view', card).hidden = false;
+    showView('done');
     renderDone();
     if (!opts || !opts.quiet) {
       $('.done-title', card).focus({ preventScroll: true });
-      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
 
   async function refreshProgress() {
-    if (!doneState || !doneState.code) return;
-    var st = await fetchStatus(doneState.code);
+    if (!doneState || !doneState.token) return;
+    var st = await fetchStatus(doneState.token);
     if (!st) return;
     doneState.count = st.count;
+    doneState.code = st.code;
+    doneState.referrals = st.referrals || [];
     var me = getMe();
-    if (me && me.code === doneState.code) { me.count = st.count; set('wantd-me', JSON.stringify(me)); }
+    if (me && me.token === doneState.token) { me.count = st.count; me.referrals = doneState.referrals; saveMe(me); }
     renderDone();
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refreshProgress(); });
+  setInterval(function () { if (document.visibilityState === 'visible' && doneState && !$('.done-view', card).hidden) refreshProgress(); }, 60000);
 
   $('.copy', card).addEventListener('click', function () {
     var b = this;
     var link = doneState && doneState.code ? inviteLink(doneState.code) : linkBase;
     var reset = function () { setTimeout(function () { b.innerHTML = dict()['done.copy']; }, 1800); };
+    A.track('share', { channel: 'copy' }, true);
     try {
       navigator.clipboard.writeText(link).then(function () { b.textContent = MSG[lang].copied; reset(); },
         function () { $('#ref-link').select(); b.textContent = MSG[lang].copyFallback; reset(); });
     } catch (e) { $('#ref-link').select(); b.textContent = MSG[lang].copyFallback; reset(); }
   });
   $('#ref-link').addEventListener('focus', function () { this.select(); });
+  $('.wa', card).addEventListener('click', function () { A.track('share', { channel: 'whatsapp' }, true); });
 
   var nativeShare = $('.native-share', card);
   if (navigator.share) {
@@ -546,18 +679,51 @@
     nativeShare.addEventListener('click', function () {
       var s = doneState || {};
       var link = s.code ? inviteLink(s.code) : linkBase;
+      A.track('share', { channel: 'native' }, true);
       navigator.share({ title: 'wantd', text: (s.type === 'employer' ? MSG[lang].shareHire : MSG[lang].shareWork).trim(), url: link }).catch(function () {});
     });
   }
 
   $('.start-over', card).addEventListener('click', function () {
-    set('wantd-me', null);
+    saveMe(null);
     doneState = null;
-    form.reset(); showCv();
-    $('.done-view', card).hidden = true;
-    $('.form-view', card).hidden = false;
+    form.reset();
+    if (ref) refInput.value = ref;
+    showView('form');
     if (history.replaceState && params.has('me')) { params.delete('me'); history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '')); }
   });
+
+  $('#my-invites').addEventListener('click', function () {
+    A.track('my_invites', { known: !!getMe() });
+    var me = getMe();
+    if (me) { me.returning = true; showDone(me); refreshProgress(); }
+    else { openLookup(); card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
+
+  /* ------------------------------------------------------------------
+     Engagement tracking: Pro clicks, FAQ, sections seen, scroll depth
+     ------------------------------------------------------------------ */
+  $$('a[href="#pro"]').forEach(function (a) { a.addEventListener('click', function () { A.track('pro_click', { from: a.className || 'link' }); }); });
+  $$('a[href="#join"]:not([data-go])').forEach(function (a) { a.addEventListener('click', function () { A.track('cta_click', { target: 'join' }); }); });
+  $$('details').forEach(function (d) {
+    d.addEventListener('toggle', function () { if (d.open) A.track('faq_open', { q: $('summary', d).getAttribute('data-i18n') }); });
+  });
+  if ('IntersectionObserver' in window) {
+    var seen = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var id = en.target.id;
+        if (en.isIntersecting && !seen[id]) { seen[id] = true; A.track('section_view', { id: id }); }
+      });
+    }, { threshold: 0.35 });
+    ['pro', 'how', 'faq'].forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+  }
+  var depths = [25, 50, 75, 100], hit = {};
+  window.addEventListener('scroll', function () {
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    var pct = h > 0 ? (window.scrollY / h) * 100 : 100;
+    depths.forEach(function (d) { if (pct >= d - 1 && !hit[d]) { hit[d] = true; A.track('scroll', { depth: d }); } });
+  }, { passive: true });
 
   /* ------------------------------------------------------------------
      Pro card tilt
@@ -593,18 +759,23 @@
   var startMode = params.get('for');
   setMode(startMode === 'hire' || startMode === 'hiring' ? 'hire' : 'work');
   setLang(initialLang());
+  A.track('pageview', { mode: mode }, true);
 
   var me = getMe();
-  var meParam = (params.get('me') || '').toUpperCase();
-  if (CODE_RE.test(meParam) && !(me && me.code === meParam)) {
-    // Opened "Track your progress" from the email on a new device.
+  var meParam = (params.get('me') || '').toLowerCase();
+  if (TOKEN_RE.test(meParam) && !(me && me.token === meParam)) {
+    // Opened "See who joined" from an email, maybe on a new device: remember it here.
     fetchStatus(meParam).then(function (st) {
-      if (st) showDone({ type: st.type, code: meParam, count: st.count, meOnly: true }, { quiet: true });
+      if (!st) return;
+      var state = { type: st.type, code: st.code, token: meParam, count: st.count, referrals: st.referrals || [], first: st.first, company: st.company, returning: true };
+      saveMe(state);
+      showDone(state);
     });
-  } else if (me && me.code) {
-    showDone(me, { quiet: !CODE_RE.test(meParam) });
+  } else if (me) {
+    me.returning = true;
+    showDone(me, { quiet: !TOKEN_RE.test(meParam) });
     refreshProgress();
-  } else if (ref && ref !== (me && me.code)) {
+  } else if (ref) {
     $('.invited', card).hidden = false;
   }
 })();

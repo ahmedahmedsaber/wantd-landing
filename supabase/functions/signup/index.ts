@@ -1,25 +1,21 @@
-// wantd sign-up function (Supabase Edge Function, Deno).
+// wantd public API (Supabase Edge Function, Deno). Deploy with JWT verification OFF.
 //
-// POST  multipart/form-data  → validates, saves the sign-up, stores the CV,
-//                               emails the person their invite link (Resend),
-//                               and emails their referrer a progress / Pro-unlocked note.
-// GET   ?code=ABC1234        → referral progress for that code: { count, goal, unlocked }
+// POST  ?action=signup  (multipart/form-data)  save a sign-up, email the invite link,
+//                                              notify the referrer (progress / Pro unlocked)
+// POST  ?action=resend  (JSON {email, lang})   "Email me my invite link" (always answers ok)
+// POST  ?action=track   (JSON text)            anonymous analytics: visitors, sessions, events
+// GET   ?token=…                               private progress for "My invites"
 //
 // Secrets (Dashboard → Edge Functions → Secrets):
 //   RESEND_API_KEY   re_...
-//   EMAIL_FROM       e.g.  wantd <hello@yourdomain.com>   (domain verified in Resend)
-//   SITE_URL         e.g.  https://yourdomain.com          (used for invite links + logo)
+//   EMAIL_FROM       wantd <hello@yourdomain.com>   (domain verified in Resend)
+//   SITE_URL         https://yourdomain.com         (invite links + email logo)
+//   IPINFO_TOKEN     optional; ipinfo.io token for location lookups (default: ipwho.is)
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
 
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
 
 const GOAL = 5;
-const CV_MAX_BYTES = 5 * 1024 * 1024;
-const CV_TYPES: Record<string, string> = {
-  pdf: 'application/pdf',
-  doc: 'application/msword',
-  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-};
 const CITIES = ['Cairo', 'Giza', 'New Cairo', '6th of October', 'New Capital', 'Alexandria', 'Other'];
 const ROLES = ['Customer service', 'Sales', 'Marketing', 'Design', 'Software / IT', 'Finance & accounting', 'Operations', 'Other'];
 const VOLUMES = ['1–2', '3–10', '11–30', '30+'];
@@ -28,6 +24,7 @@ const SIZES = ['1–10', '11–50', '51–200', '201–1,000', '1,000+'];
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
 const EMAIL_FROM = Deno.env.get('EMAIL_FROM') ?? 'wantd <onboarding@resend.dev>';
 const SITE_URL = (Deno.env.get('SITE_URL') ?? '').replace(/\/+$/, '');
+const IPINFO_TOKEN = Deno.env.get('IPINFO_TOKEN') ?? '';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -43,37 +40,36 @@ const json = (body: unknown, status = 200) =>
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const url = new URL(req.url);
+  const action = url.searchParams.get('action') ?? 'signup';
   try {
-    if (req.method === 'GET') return await status(new URL(req.url).searchParams.get('code') ?? '');
-    if (req.method === 'POST') return await signup(req);
-    return json({ error: 'method' }, 405);
+    if (req.method === 'GET') return await status(url.searchParams.get('token') ?? '');
+    if (req.method !== 'POST') return json({ error: 'method' }, 405);
+    if (action === 'track') return await track(req);
+    if (action === 'resend') return await resend(req);
+    return await signup(req);
   } catch (e) {
     console.error(e);
     return json({ error: 'server' }, 500);
   }
 });
 
-/* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------
+   Helpers
+   ------------------------------------------------------------------ */
 
 const CODE_RE = /^[A-Z0-9]{6,10}$/;
+const TOKEN_RE = /^[a-z0-9]{24,64}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PHONE_RE = /^01[0125]\d{8}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-async function referralCount(code: string): Promise<number> {
-  const { data, error } = await db.rpc('referral_count', { p_code: code });
-  if (error) throw error;
-  return Number(data) || 0;
+function random(alphabet: string, n: number) {
+  const bytes = crypto.getRandomValues(new Uint8Array(n));
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
 }
-
-async function status(code: string) {
-  code = code.trim().toUpperCase();
-  if (!CODE_RE.test(code)) return json({ error: 'code' }, 400);
-  const { data, error } = await db.from('signups').select('type').eq('ref_code', code).maybeSingle();
-  if (error) throw error;
-  if (!data) return json({ error: 'not_found' }, 404);
-  const count = await referralCount(code);
-  return json({ code, type: data.type, count, goal: GOAL, unlocked: count >= GOAL });
-}
+const newCode = () => random('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 7); // public, shareable
+const newToken = () => random('abcdefghijklmnopqrstuvwxyz0123456789', 32); // private
 
 function cleanPhone(v: string) {
   let d = v.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[\s\-().]/g, '');
@@ -83,49 +79,74 @@ function cleanPhone(v: string) {
   return d;
 }
 
-function newCode() {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
-  const bytes = crypto.getRandomValues(new Uint8Array(7));
-  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const pick = (v: string, list: string[]) => (list.includes(v) ? v : null);
+
+async function referralCount(code: string): Promise<number> {
+  const { data, error } = await db.rpc('referral_count', { p_code: code });
+  if (error) throw error;
+  return Number(data) || 0;
 }
 
-const str = (v: FormDataEntryValue | null, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-const pick = (v: string, list: string[]) => (list.includes(v) ? v : null);
+function displayName(r: { type: string; name: string; company?: string | null }) {
+  if (r.type === 'employer' && r.company) return r.company;
+  const parts = r.name.trim().split(/\s+/);
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
+}
+
+/* ------------------------------------------------------------------
+   "My invites": private progress by token
+   ------------------------------------------------------------------ */
+
+async function status(token: string) {
+  token = token.trim().toLowerCase();
+  if (!TOKEN_RE.test(token)) return json({ error: 'token' }, 400);
+  const { data: me, error } = await db.from('signups')
+    .select('ref_code, type, name, company, email, pro_unlocked_at').eq('me_token', token).maybeSingle();
+  if (error) throw error;
+  if (!me) return json({ error: 'not_found' }, 404);
+  const { data: refs } = await db.from('signups')
+    .select('type, name, company, created_at').eq('referred_by', me.ref_code)
+    .order('created_at', { ascending: false }).limit(50);
+  const count = await referralCount(me.ref_code);
+  return json({
+    code: me.ref_code, type: me.type,
+    first: me.name.split(/\s+/)[0], company: me.company,
+    count, goal: GOAL, unlocked: count >= GOAL,
+    referrals: (refs ?? []).map((r) => ({ name: displayName(r), type: r.type, at: r.created_at })),
+  });
+}
+
+/* ------------------------------------------------------------------
+   Sign-up
+   ------------------------------------------------------------------ */
 
 async function signup(req: Request) {
   const ct = req.headers.get('content-type') ?? '';
   if (!ct.includes('multipart/form-data')) return json({ error: 'format' }, 400);
   const fd = await req.formData();
+  const f = (k: string, max = 200) => str(fd.get(k), max);
 
   // Honeypot: bots fill the hidden field. Pretend it worked.
-  if (str(fd.get('website'), 200)) return json({ ok: true, code: null, count: 0, goal: GOAL });
+  if (f('website')) return json({ ok: true, code: null, token: null, count: 0, goal: GOAL });
 
-  const type = str(fd.get('type'), 20) === 'employer' ? 'employer' : 'candidate';
-  const lang = str(fd.get('lang'), 2) === 'ar' ? 'ar' : 'en';
-  const name = str(fd.get('name'), 120);
-  const phone = cleanPhone(str(fd.get('phone'), 40));
-  const email = str(fd.get('email'), 200).toLowerCase();
-  const company = str(fd.get('company'), 160);
+  const type = f('type', 20) === 'employer' ? 'employer' : 'candidate';
+  const lang = f('lang', 2) === 'ar' ? 'ar' : 'en';
+  const name = f('name', 120);
+  const phone = cleanPhone(f('phone', 40));
+  const email = f('email').toLowerCase();
+  const company = f('company', 160);
+  const vid = UUID_RE.test(f('vid', 40)) ? f('vid', 40) : null;
+  const sid = UUID_RE.test(f('sid', 40)) ? f('sid', 40) : null;
 
   if (type === 'employer' && company.length < 2) return json({ error: 'company' }, 400);
   if (name.length < 2) return json({ error: 'name' }, 400);
   if (!PHONE_RE.test(phone)) return json({ error: 'phone' }, 400);
   if (!EMAIL_RE.test(email)) return json({ error: 'email' }, 400);
 
-  // CV (candidates, optional)
-  let cv: File | null = null;
-  let cvExt = '';
-  const cvField = fd.get('cv');
-  if (type === 'candidate' && cvField instanceof File && cvField.size > 0) {
-    cvExt = (cvField.name.split('.').pop() ?? '').toLowerCase();
-    if (!(cvExt in CV_TYPES)) return json({ error: 'cv_type' }, 400);
-    if (cvField.size > CV_MAX_BYTES) return json({ error: 'cv_size' }, 400);
-    cv = cvField;
-  }
-
   // Referrer must exist to count.
   let referredBy: string | null = null;
-  const ref = str(fd.get('ref'), 20).toUpperCase();
+  const ref = f('ref', 20).toUpperCase();
   if (CODE_RE.test(ref)) {
     const { data } = await db.from('signups').select('ref_code').eq('ref_code', ref).maybeSingle();
     if (data) referredBy = ref;
@@ -133,66 +154,66 @@ async function signup(req: Request) {
 
   const row: Record<string, unknown> = {
     type, name, phone, email, lang,
-    city: pick(str(fd.get('city'), 60), CITIES),
+    city: pick(f('city', 60), CITIES),
     referred_by: referredBy,
-    utm_source: str(fd.get('utm_source'), 100) || null,
-    utm_medium: str(fd.get('utm_medium'), 100) || null,
-    utm_campaign: str(fd.get('utm_campaign'), 100) || null,
-    referrer: str(fd.get('referrer'), 500) || null,
+    visitor_id: vid,
+    utm_source: f('utm_source', 100) || null,
+    utm_medium: f('utm_medium', 100) || null,
+    utm_campaign: f('utm_campaign', 100) || null,
+    referrer: f('referrer', 500) || null,
   };
   if (type === 'candidate') {
-    row.role = pick(str(fd.get('role'), 60), ROLES);
-    row.employed = str(fd.get('employed'), 5) === 'true';
+    row.role = pick(f('role', 60), ROLES);
+    row.employed = f('employed', 5) === 'true';
   } else {
     row.company = company;
-    row.hiring_for = pick(str(fd.get('hiring_for'), 60), ROLES);
-    row.volume = pick(str(fd.get('volume'), 30), VOLUMES);
-    row.company_size = pick(str(fd.get('company_size'), 30), SIZES);
+    row.hiring_for = pick(f('hiring_for', 60), ROLES);
+    row.volume = pick(f('volume', 30), VOLUMES);
+    row.company_size = pick(f('company_size', 30), SIZES);
   }
 
-  // Insert, retrying if the random code happens to collide.
-  let code = '';
-  for (let attempt = 0; attempt < 5; attempt++) {
-    code = newCode();
-    const { error } = await db.from('signups').insert({ ...row, ref_code: code });
-    if (!error) break;
+  // Insert, retrying if a random code happens to collide.
+  let saved: { id: string; ref_code: string; me_token: string } | null = null;
+  for (let attempt = 0; attempt < 5 && !saved; attempt++) {
+    const { data, error } = await db.from('signups')
+      .insert({ ...row, ref_code: newCode(), me_token: newToken() })
+      .select('id, ref_code, me_token').single();
+    if (!error) { saved = data; break; }
     if (error.code === '23505' && error.message.includes('signups_type_phone_key')) {
       // Already signed up: hand back their existing link and progress, no new email.
-      const { data: existing } = await db.from('signups').select('ref_code')
+      const { data: existing } = await db.from('signups').select('ref_code, me_token')
         .eq('type', type).eq('phone', phone).maybeSingle();
       if (!existing) throw error;
       const count = await referralCount(existing.ref_code);
-      return json({ ok: true, duplicate: true, code: existing.ref_code, count, goal: GOAL });
+      return json({ ok: true, duplicate: true, code: existing.ref_code, token: existing.me_token, count, goal: GOAL });
     }
-    if (error.code === '23505' && error.message.includes('ref_code')) { code = ''; continue; }
+    if (error.code === '23505') continue; // ref_code / me_token collision
     throw error;
   }
-  if (!code) throw new Error('could not allocate referral code');
+  if (!saved) throw new Error('could not allocate referral code');
 
-  // Store the CV privately.
-  if (cv) {
-    const path = `${code}/cv-${Date.now()}.${cvExt}`;
-    const { error } = await db.storage.from('cvs').upload(path, cv, { contentType: CV_TYPES[cvExt], upsert: false });
-    if (error) console.error('cv upload', error);
-    else await db.from('signups').update({ cv_path: path }).eq('ref_code', code);
+  // Link analytics to the sign-up.
+  const jobs: Promise<unknown>[] = [];
+  if (vid) {
+    jobs.push(db.from('visitors').update({ signup_id: saved.id }).eq('id', vid).then());
+    jobs.push(db.from('events').insert({ visitor_id: vid, session_id: sid, name: 'signup', props: { mode: type === 'employer' ? 'hire' : 'work', referred: !!referredBy } }).then());
   }
+  if (sid) jobs.push(db.from('sessions').update({ signed_up: true }).eq('id', sid).then());
 
   // Emails never block the sign-up.
-  const jobs: Promise<unknown>[] = [
-    sendEmail(email, welcomeEmail({ lang, type, name, company, code, count: 0 })),
-  ];
+  jobs.push(sendEmail(email, welcomeEmail({ lang, type, name, company, code: saved.ref_code, token: saved.me_token, count: 0 })));
   if (referredBy) jobs.push(notifyReferrer(referredBy));
   await Promise.allSettled(jobs);
 
-  return json({ ok: true, code, count: 0, goal: GOAL });
+  return json({ ok: true, code: saved.ref_code, token: saved.me_token, count: 0, goal: GOAL });
 }
 
 async function notifyReferrer(code: string) {
   const count = await referralCount(code);
   const { data: r } = await db.from('signups')
-    .select('type, name, company, email, lang, pro_unlocked_at').eq('ref_code', code).maybeSingle();
+    .select('type, name, company, email, lang, me_token, pro_unlocked_at').eq('ref_code', code).maybeSingle();
   if (!r?.email) return;
-  const lang = r.lang === 'ar' ? 'ar' : 'en';
+  const ctx: Ctx = { lang: r.lang === 'ar' ? 'ar' : 'en', type: r.type, name: r.name, company: r.company, code, token: r.me_token, count };
 
   if (count >= GOAL) {
     if (r.pro_unlocked_at) return; // already celebrated
@@ -200,10 +221,134 @@ async function notifyReferrer(code: string) {
     const { data: won } = await db.from('signups').update({ pro_unlocked_at: new Date().toISOString() })
       .eq('ref_code', code).is('pro_unlocked_at', null).select('ref_code');
     if (!won?.length) return;
-    await sendEmail(r.email, unlockEmail({ lang, type: r.type, name: r.name, company: r.company, code, count }));
+    await sendEmail(r.email, unlockEmail(ctx));
   } else {
-    await sendEmail(r.email, progressEmail({ lang, type: r.type, name: r.name, company: r.company, code, count }));
+    await sendEmail(r.email, progressEmail(ctx));
   }
+}
+
+/* ------------------------------------------------------------------
+   "Email me my invite link"
+   ------------------------------------------------------------------ */
+
+async function resend(req: Request) {
+  let body: Record<string, unknown> = {};
+  try { body = await req.json(); } catch { /* ignore */ }
+  const email = str(body.email, 200).toLowerCase();
+  const lang = str(body.lang, 2) === 'ar' ? 'ar' : 'en';
+  if (!EMAIL_RE.test(email)) return json({ error: 'email' }, 400);
+
+  const { data: rows } = await db.from('signups')
+    .select('id, type, name, company, ref_code, me_token, last_resend_at').eq('email', email).limit(3);
+  const cutoff = Date.now() - 10 * 60 * 1000; // one email per sign-up per 10 minutes
+  for (const r of rows ?? []) {
+    if (r.last_resend_at && new Date(r.last_resend_at).getTime() > cutoff) continue;
+    await db.from('signups').update({ last_resend_at: new Date().toISOString() }).eq('id', r.id);
+    const count = await referralCount(r.ref_code);
+    await sendEmail(email, linkEmail({ lang, type: r.type, name: r.name, company: r.company, code: r.ref_code, token: r.me_token, count }));
+  }
+  // Same answer whether or not the email exists.
+  return json({ ok: true });
+}
+
+/* ------------------------------------------------------------------
+   Analytics
+   ------------------------------------------------------------------ */
+
+type Geo = { country?: string; country_code?: string; region?: string; city?: string; lat?: number; lon?: number };
+
+function clientIp(req: Request) {
+  const xff = req.headers.get('x-forwarded-for') ?? '';
+  return (req.headers.get('cf-connecting-ip') ?? xff.split(',')[0] ?? req.headers.get('x-real-ip') ?? '').trim();
+}
+
+async function lookupGeo(ip: string): Promise<Geo> {
+  if (!ip || ip.startsWith('127.') || ip === '::1') return {};
+  try {
+    if (IPINFO_TOKEN) {
+      const r = await fetch(`https://ipinfo.io/${encodeURIComponent(ip)}/json?token=${IPINFO_TOKEN}`, { signal: AbortSignal.timeout(2500) });
+      const g = await r.json();
+      const [lat, lon] = String(g.loc ?? '').split(',').map(Number);
+      return { country: g.country, country_code: g.country, region: g.region, city: g.city, lat: lat || undefined, lon: lon || undefined };
+    }
+    const r = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}?fields=success,country,country_code,region,city,latitude,longitude`, { signal: AbortSignal.timeout(2500) });
+    const g = await r.json();
+    if (!g.success) return {};
+    return { country: g.country, country_code: g.country_code, region: g.region, city: g.city, lat: g.latitude, lon: g.longitude };
+  } catch {
+    return {};
+  }
+}
+
+function parseUA(ua: string) {
+  const device = /iPad|Tablet/i.test(ua) ? 'Tablet' : /Mobi|Android|iPhone/i.test(ua) ? 'Mobile' : 'Desktop';
+  const os = /iPhone|iPad|iOS/i.test(ua) ? 'iOS' : /Android/i.test(ua) ? 'Android' : /Windows/i.test(ua) ? 'Windows'
+    : /Mac OS X|Macintosh/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : 'Other';
+  const browser = /Instagram/i.test(ua) ? 'Instagram app' : /FBAN|FBAV/i.test(ua) ? 'Facebook app' : /TikTok|musical_ly/i.test(ua) ? 'TikTok app'
+    : /WhatsApp/i.test(ua) ? 'WhatsApp' : /SamsungBrowser/i.test(ua) ? 'Samsung Internet' : /Edg\//i.test(ua) ? 'Edge'
+    : /OPR\/|Opera/i.test(ua) ? 'Opera' : /Firefox|FxiOS/i.test(ua) ? 'Firefox' : /Chrome|CriOS/i.test(ua) ? 'Chrome'
+    : /Safari/i.test(ua) ? 'Safari' : 'Other';
+  return { device, os, browser };
+}
+
+const EVENT_NAMES = new Set(['pageview', 'ping', 'mode_switch', 'lang_switch', 'form_start', 'form_error', 'share', 'copy_link',
+  'lookup_request', 'faq_open', 'pro_click', 'scroll', 'section_view', 'cta_click', 'my_invites']);
+
+async function track(req: Request) {
+  let body: Record<string, any>;
+  try { body = JSON.parse(await req.text()); } catch { return json({ error: 'format' }, 400); }
+  const vid = str(body.vid, 40), sid = str(body.sid, 40);
+  if (!UUID_RE.test(vid) || !UUID_RE.test(sid)) return json({ error: 'ids' }, 400);
+  const ctx = (body.ctx && typeof body.ctx === 'object') ? body.ctx : {};
+  const events = (Array.isArray(body.events) ? body.events : []).slice(0, 25)
+    .filter((e: any) => e && EVENT_NAMES.has(e.name));
+  const now = new Date().toISOString();
+  const pv = events.filter((e: any) => e.name === 'pageview').length;
+  const stored = events.filter((e: any) => e.name !== 'ping');
+  const lang = str(ctx.lang, 2) === 'ar' ? 'ar' : 'en';
+  const mode = str(ctx.mode, 10) || null;
+
+  const { data: sess } = await db.from('sessions').select('id, pageviews, events').eq('id', sid).maybeSingle();
+  if (!sess) {
+    const ua = parseUA(req.headers.get('user-agent') ?? '');
+    const geo = await lookupGeo(clientIp(req));
+    const { data: v } = await db.from('visitors').select('id').eq('id', vid).maybeSingle();
+    if (!v) {
+      await db.from('visitors').upsert({
+        id: vid, first_seen: now, last_seen: now, ...geo, ...ua, lang,
+        first_utm_source: str(ctx.utm_source, 100) || null,
+        first_utm_campaign: str(ctx.utm_campaign, 100) || null,
+        first_referrer: str(ctx.referrer, 500) || null,
+      }, { onConflict: 'id', ignoreDuplicates: true });
+    } else {
+      await db.from('visitors').update({ last_seen: now, ...geo, ...ua, lang }).eq('id', vid);
+    }
+    await db.from('sessions').upsert({
+      id: sid, visitor_id: vid, started_at: now, last_seen_at: now, pageviews: pv, events: stored.length,
+      ...geo, ...ua, lang, mode,
+      utm_source: str(ctx.utm_source, 100) || null, utm_medium: str(ctx.utm_medium, 100) || null,
+      utm_campaign: str(ctx.utm_campaign, 100) || null, referrer: str(ctx.referrer, 500) || null,
+      ref_code: str(ctx.ref, 20) || null, landing: str(ctx.path, 300) || null,
+    }, { onConflict: 'id', ignoreDuplicates: true });
+  } else {
+    await Promise.all([
+      db.from('sessions').update({
+        last_seen_at: now, pageviews: sess.pageviews + pv, events: sess.events + stored.length, lang, ...(mode ? { mode } : {}),
+      }).eq('id', sid),
+      db.from('visitors').update({ last_seen: now }).eq('id', vid),
+    ]);
+  }
+
+  if (stored.length) {
+    await db.from('events').insert(stored.map((e: any) => {
+      const props = (e.props && typeof e.props === 'object') ? e.props : {};
+      const safe = JSON.stringify(props).length <= 1000 ? props : {};
+      const t = Number(e.t);
+      const at = t && Math.abs(Date.now() - t) < 6 * 3600e3 ? new Date(t).toISOString() : now;
+      return { visitor_id: vid, session_id: sid, name: e.name, props: safe, created_at: at };
+    }));
+  }
+  return json({ ok: true });
 }
 
 /* ------------------------------------------------------------------
@@ -211,7 +356,7 @@ async function notifyReferrer(code: string) {
    ------------------------------------------------------------------ */
 
 type Mail = { subject: string; html: string; text: string };
-type Ctx = { lang: 'en' | 'ar'; type: string; name: string; company?: string | null; code: string; count: number };
+type Ctx = { lang: 'en' | 'ar'; type: string; name: string; company?: string | null; code: string; token: string; count: number };
 
 async function sendEmail(to: string, mail: Mail) {
   if (!RESEND_API_KEY) { console.warn('RESEND_API_KEY not set; skipped email to', to); return; }
@@ -227,18 +372,22 @@ const T = {
   en: {
     welcomeWorkSubject: "You're in. Here's your wantd invite link",
     welcomeHireSubject: '{company} is on the wantd early list',
+    linkSubject: 'Your wantd invite link',
     pre: 'Invite 5 friends and get 3 months of wantd Pro, free.',
     helloWork: "You're in, {name}.",
     helloHire: '{company} is on the list.',
+    linkHello: 'Here’s your invite link.',
+    linkText: 'You asked for your wantd invite link. Share it, and when 5 people join with it, Pro is yours for 3 months.',
     introWork: "You're on the wantd early list. We'll message you on WhatsApp the day we open in Greater Cairo.",
     introHire: "Your company is on the wantd early list. We'll reach out on WhatsApp before launch to set up your first role.",
     proTitle: 'Unlock wantd Pro, free for 3 months',
-    proTextWork: 'Share your personal link. When 5 friends join through it, you get 3 months of Pro: shown first on every shortlist, matched to more roles, and a verified Pro badge.',
-    proTextHire: 'Share your personal link with other companies or people looking for work. When 5 join through it, your company gets 3 months of Pro: featured job posts, Open to Offers access and pre-screened shortlists.',
+    proTextWork: 'When 5 friends join with your link you get 3 months of Pro: shown first on every shortlist, see which companies viewed you, salary insights for your role, a free weekly Boost and a verified Pro badge.',
+    proTextHire: 'When 5 companies or job seekers join with your link, your company gets 3 months of Pro: featured job posts, Open to Offers access, pre-screened shortlists, salary benchmarks and a dedicated hiring partner.',
     progress: '{n} of 5 joined',
     yourLink: 'Your invite link',
+    yourCode: 'Your invite code',
     shareWa: 'Share on WhatsApp',
-    track: 'Track your progress',
+    track: 'See who joined',
     waWork: 'I just joined wantd. Jobs find you instead of you hunting for them. Join the early list with my link: ',
     waHire: "We're on wantd. Companies get matched candidates, not piles of CVs. Join the early list: ",
     footer: "You're getting this because you joined the wantd early list.<br>Made in Cairo.",
@@ -255,18 +404,22 @@ const T = {
   ar: {
     welcomeWorkSubject: 'إنت معانا. ده لينك الدعوة بتاعك على wantd',
     welcomeHireSubject: '{company} في القائمة المبكرة لـ wantd',
+    linkSubject: 'لينك الدعوة بتاعك على wantd',
     pre: 'اعزم ٥ من صحابك وخد wantd Pro ببلاش لمدة ٣ شهور.',
     helloWork: 'إنت معانا يا {name}.',
     helloHire: '{company} في القائمة.',
+    linkHello: 'ده لينك الدعوة بتاعك.',
+    linkText: 'طلبت لينك الدعوة بتاعك على wantd. شاركه، ولما ٥ يسجّلوا بيه، Pro بتاعك لمدة ٣ شهور.',
     introWork: 'إنت في القائمة المبكرة لـ wantd. هنبعتلك على واتساب يوم ما نفتح في القاهرة الكبرى.',
     introHire: 'شركتك في القائمة المبكرة لـ wantd. هنكلمك على واتساب قبل الإطلاق عشان نجهّز أول وظيفة.',
     proTitle: 'افتح wantd Pro ببلاش لمدة ٣ شهور',
-    proTextWork: 'شارك اللينك بتاعك. لما ٥ من صحابك يسجّلوا من خلاله، هتاخد Pro لمدة ٣ شهور: تظهر الأول في كل قائمة، تتطابق مع وظايف أكتر، وتاخد شارة Pro موثّقة.',
-    proTextHire: 'شارك اللينك بتاعك مع شركات تانية أو ناس بتدوّر على شغل. لما ٥ يسجّلوا من خلاله، شركتك هتاخد Pro لمدة ٣ شهور: إعلانات وظايف مميزة، وصول لـ Open to Offers، وقوايم مرشحين متفرزة.',
+    proTextWork: 'لما ٥ من صحابك يسجّلوا من اللينك بتاعك، هتاخد Pro لمدة ٣ شهور: تظهر الأول في كل قائمة، تعرف مين من الشركات شاف بروفايلك، معلومات المرتبات في مجالك، Boost ببلاش كل أسبوع، وشارة Pro موثّقة.',
+    proTextHire: 'لما ٥ شركات أو باحثين عن شغل يسجّلوا من اللينك بتاعك، شركتك هتاخد Pro لمدة ٣ شهور: إعلانات وظايف مميزة، وصول لـ Open to Offers، قوايم مرشحين متفرزة، مؤشرات مرتبات، ومسؤول توظيف مخصص ليكم.',
     progress: '{n} من ٥ سجّلوا',
     yourLink: 'لينك الدعوة بتاعك',
+    yourCode: 'كود الدعوة بتاعك',
     shareWa: 'شارك على واتساب',
-    track: 'تابع تقدّمك',
+    track: 'شوف مين سجّل',
     waWork: 'أنا سجّلت في wantd، الشغل هو اللي بيدوّر عليك. سجّل في القائمة المبكرة من اللينك ده: ',
     waHire: 'إحنا على wantd، الشركات بيوصلها مرشحين مناسبين مش كوم سي ڤيهات. سجّل من هنا: ',
     footer: 'وصلك الإيميل ده عشان سجّلت في القائمة المبكرة لـ wantd.<br>صُنع في القاهرة.',
@@ -292,7 +445,7 @@ const GRAD = 'linear-gradient(100deg,#7B2FF7 0%,#F107A3 55%,#FF8A00 100%)';
 function links(c: Ctx) {
   const t = T[c.lang];
   const invite = `${SITE_URL}/?ref=${c.code}`;
-  const track = `${SITE_URL}/?me=${c.code}`;
+  const track = `${SITE_URL}/?me=${c.token}`;
   const wa = `https://wa.me/?text=${encodeURIComponent((c.type === 'employer' ? t.waHire : t.waWork) + invite)}`;
   return { invite, track, wa };
 }
@@ -392,6 +545,7 @@ function shareBlock(c: Ctx) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#050505" style="border:1px solid #2A2A2E;border-radius:12px;background:#050505;">
   <tr><td dir="ltr" style="padding:14px 16px;font:600 15px 'Courier New',monospace;color:#FFFFFF;word-break:break-all;"><a href="${l.invite}" style="color:#FFFFFF;text-decoration:none;">${l.invite.replace(/^https?:\/\//, '')}</a></td></tr>
 </table>
+<p style="margin:10px 0 0;font-size:13px;color:#7C7C85;">${t.yourCode}: <b dir="ltr" style="color:#FFFFFF;font-family:'Courier New',monospace;letter-spacing:2px;">${c.code}</b></p>
 <div style="margin:20px 0 0;">${button(l.wa, t.shareWa)}</div>
 <p style="margin:18px 0 0;font-size:14px;"><a href="${l.track}" style="color:#F107A3;font-weight:700;">${t.track} →</a></p>`;
 }
@@ -409,9 +563,21 @@ function welcomeEmail(c: Ctx): Mail {
     hire ? fill(t.helloHire, { company: c.company ?? '' }) : fill(t.helloWork, { name: first }),
     hire ? t.introHire : t.introWork, '',
     t.proTitle, hire ? t.proTextHire : t.proTextWork, '',
-    `${t.yourLink}: ${l.invite}`, `${t.track}: ${l.track}`,
+    `${t.yourLink}: ${l.invite}`, `${t.yourCode}: ${c.code}`, `${t.track}: ${l.track}`,
   ].join('\n');
   return { subject, html: shell(c.lang, t.pre, inner), text };
+}
+
+function linkEmail(c: Ctx): Mail {
+  const t = T[c.lang];
+  const inner = h1(t.linkHello, headFont(c.lang)) + para(t.linkText) +
+    proBlock(c, t.proTitle, c.type === 'employer' ? t.proTextHire : t.proTextWork);
+  const l = links(c);
+  return {
+    subject: t.linkSubject,
+    html: shell(c.lang, t.linkText, inner),
+    text: `${t.linkHello}\n${t.linkText}\n\n${t.yourLink}: ${l.invite}\n${t.yourCode}: ${c.code}\n${t.track}: ${l.track}`,
+  };
 }
 
 function progressEmail(c: Ctx): Mail {
@@ -453,4 +619,4 @@ function unlockEmail(c: Ctx): Mail {
 }
 
 // Exported only so the templates can be previewed locally; Supabase ignores this.
-export { welcomeEmail, progressEmail, unlockEmail };
+export { welcomeEmail, linkEmail, progressEmail, unlockEmail };

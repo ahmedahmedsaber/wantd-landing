@@ -9,6 +9,10 @@
 		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options DENY
 	}
+	@admin path /admin /admin/*
+	header @admin X-Robots-Tag "noindex, nofollow"
+	header @admin Cache-Control "no-cache"
+
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=604800"
 	@pages path / /index.html /config.js /app.js /styles.css
