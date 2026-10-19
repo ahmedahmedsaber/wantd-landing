@@ -35,7 +35,8 @@ alter table public.signups add column if not exists visitor_id      uuid;
 alter table public.signups add column if not exists last_resend_at  timestamptz;
 alter table public.signups add column if not exists status          text not null default 'new';
 alter table public.signups add column if not exists notes           text;
-alter table public.signups add column if not exists current_salary  integer;  -- EGP / month, only for people who already have a job (private)
+alter table public.signups add column if not exists current_salary  integer;
+alter table public.signups add column if not exists ip_hash         text;     -- salted SHA-256 of the sign-up IP, only for rate limiting  -- EGP / month, only for people who already have a job (private)
 
 update public.signups set ref_code = upper(substr(md5(random()::text || id::text), 1, 7)) where ref_code is null;
 update public.signups set me_token = md5(random()::text || clock_timestamp()::text || id::text) || md5(random()::text || id::text) where me_token is null;
@@ -59,6 +60,7 @@ create unique index if not exists signups_email_key        on public.signups (lo
 create unique index if not exists signups_ref_code_key     on public.signups (ref_code);
 create unique index if not exists signups_me_token_key     on public.signups (me_token);
 create index        if not exists signups_referred_by_idx  on public.signups (referred_by);
+create index        if not exists signups_ip_recent_idx  on public.signups (ip_hash, created_at);
 create index        if not exists signups_email_idx        on public.signups (lower(email));
 
 -- =============================================================================

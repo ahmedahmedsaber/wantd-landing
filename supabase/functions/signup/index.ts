@@ -145,6 +145,14 @@ async function signup(req: Request) {
   if (!PHONE_RE.test(phone)) return json({ error: 'phone' }, 400);
   if (!EMAIL_RE.test(email)) return json({ error: 'email' }, 400);
 
+  // Rate limit: at most 25 new sign-ups per 10 minutes from one network (a scrambled IP fingerprint, never the IP).
+  const ipHash = await hashIp(clientIp(req));
+  if (ipHash) {
+    const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    const { count } = await db.from('signups').select('id', { count: 'exact', head: true }).eq('ip_hash', ipHash).gte('created_at', since);
+    if ((count ?? 0) >= 25) return json({ error: 'rate' }, 429);
+  }
+
   // One person, one account: same phone or same email (on either tab) → send them to their existing invite link.
   const existing = await findExisting(phone, email);
   if (existing) return await alreadyJoined(existing, lang);
@@ -162,6 +170,7 @@ async function signup(req: Request) {
     city: pick(f('city', 60), CITIES),
     referred_by: referredBy,
     visitor_id: vid,
+    ip_hash: ipHash,
     utm_source: f('utm_source', 100) || null,
     utm_medium: f('utm_medium', 100) || null,
     utm_campaign: f('utm_campaign', 100) || null,
@@ -292,6 +301,13 @@ async function resend(req: Request) {
    ------------------------------------------------------------------ */
 
 type Geo = { country?: string; country_code?: string; region?: string; city?: string; lat?: number; lon?: number };
+
+async function hashIp(ip: string) {
+  if (!ip) return null;
+  const salt = (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '').slice(-24);
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + '|' + ip));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
 
 function clientIp(req: Request) {
   const xff = req.headers.get('x-forwarded-for') ?? '';

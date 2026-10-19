@@ -242,6 +242,7 @@
       errSalary: 'Add your current monthly salary in EGP (numbers only).',
       errConfig: "Sign-ups aren't connected yet. Add your Supabase details in config.js.",
       errNetwork: "We couldn't save your spot. Check your connection and try again.",
+      errRate: 'Too many sign-ups from this network right now. Please try again in a few minutes.',
       saving: 'Saving…',
       sending: 'Sending…',
       copied: 'Copied',
@@ -281,6 +282,7 @@
       errSalary: 'اكتب مرتبك الشهري الحالي بالجنيه (أرقام بس).',
       errConfig: 'التسجيل لسه مش متوصّل. ضيف بيانات Supabase في config.js.',
       errNetwork: 'معرفناش نحفظ بياناتك. اتأكد من النت وجرّب تاني.',
+      errRate: 'في تسجيلات كتير من نفس الشبكة دلوقتي. جرّب تاني كمان شوية.',
       saving: 'بنحفظ…',
       sending: 'بنبعت…',
       copied: 'اتنسخ',
@@ -624,7 +626,7 @@
       showDone(state);
     } catch (e) {
       if (window.console) console.error(e);
-      var map = { config: m.errConfig, name: m.errName, company: m.errCompany, phone: m.errPhone, email: hire ? m.errWorkEmail : m.errEmail, salary: m.errSalary };
+      var map = { config: m.errConfig, name: m.errName, company: m.errCompany, phone: m.errPhone, email: hire ? m.errWorkEmail : m.errEmail, salary: m.errSalary, rate: m.errRate };
       var fields = { name: p + 'name', company: 'h-company', phone: p + 'phone', email: p + 'email', salary: 'w-salary' };
       A.track('form_error', { mode: mode, field: e.code || 'network' });
       fail(form, map[e.code] || m.errNetwork, fields[e.code]);
