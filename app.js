@@ -87,6 +87,13 @@
     'guide.note': 'مجانًا لكل اللي في القائمة المبكرة.',
     'faq.w8q': 'أنا طالب ومعنديش خبرة. wantd مناسب ليّا؟',
     'faq.w8a': 'أيوه. الأبلكيشن هيمشي معاك خطوة بخطوة: يساعدك تلاقي الوظايف المناسبة، يعمل أول سي ڤي ليك من دراستك ومشاريعك وأنشطتك، ويجهّزك للمقابلات. شركات كتير على wantd بتوظّف مبتدئين وخريجين جداد.',
+    'hero.shortWork': 'اعمل بروفايل واحد، والشركات اللي بتوظّف في مجالك تيجي لحد عندك، والمرتب واضح من الأول.',
+    'hero.shortHire': 'انشر الوظيفة، واستلم قائمة مرشحين مناسبين ومترتبين، مش كوم سي ڤيهات.',
+    'f.haveCode': 'معاك كود دعوة؟',
+    'pro.allPerks': 'شوف كل مميزات Pro',
+    'faq.more': 'أسئلة تانية',
+    'mcta.work': 'سجّل ببلاش وخد لينك الدعوة',
+    'mcta.hire': 'سجّل شركتك بدري',
     'nav.lang': 'English',
 
     'hero.eyebrow': 'وصول مبكر · القاهرة الكبرى',
@@ -476,7 +483,10 @@
   if (CODE_RE.test(incomingRef)) set('wantd-ref', incomingRef);
   var ref = get('wantd-ref') || '';
   var refInput = $('#ref-code');
-  if (ref) refInput.value = ref;
+  var refField = refInput.closest('.field'), refToggle = $('.ref-toggle');
+  function showRefField(focus) { refField.hidden = false; refToggle.hidden = true; if (focus) refInput.focus(); }
+  refToggle.addEventListener('click', function () { showRefField(true); });
+  if (ref) { refInput.value = ref; showRefField(false); }
 
   var attribution = {
     utm_source: (params.get('utm_source') || '').slice(0, 100),
@@ -779,7 +789,7 @@
     doneState = null;
     form.reset();
     salaryWrap.hidden = true;
-    if (ref) refInput.value = ref;
+    if (ref) refInput.value = ref; else { refField.hidden = true; refToggle.hidden = false; }
     showView('form');
     if (history.replaceState && params.has('me')) { params.delete('me'); history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '')); }
   });
@@ -815,6 +825,24 @@
     var pct = h > 0 ? (window.scrollY / h) * 100 : 100;
     depths.forEach(function (d) { if (pct >= d - 1 && !hit[d]) { hit[d] = true; A.track('scroll', { depth: d }); } });
   }, { passive: true });
+
+  /* ------------------------------------------------------------------
+     Phone layout helpers: "show more" buttons and the sticky join button
+     ------------------------------------------------------------------ */
+  $$('.more-toggle').forEach(function (b) {
+    b.addEventListener('click', function () { b.closest('section').classList.add('show-all'); A.track('cta_click', { target: 'more_' + b.getAttribute('data-i18n') }); });
+  });
+  var mcta = $('#mcta'), finalSec = $('.final');
+  function updateMcta() {
+    var r = card.getBoundingClientRect(), f = finalSec.getBoundingClientRect();
+    var show = window.innerWidth <= 640 && r.bottom < 0 && f.top > window.innerHeight * 0.85 && $('.done-view', card).hidden;
+    mcta.classList.toggle('show', show);
+    mcta.setAttribute('aria-hidden', show ? 'false' : 'true');
+    $('a', mcta).tabIndex = show ? 0 : -1;
+  }
+  window.addEventListener('scroll', updateMcta, { passive: true });
+  window.addEventListener('resize', updateMcta);
+  $('a', mcta).addEventListener('click', function () { A.track('cta_click', { target: 'sticky' }); });
 
   /* ------------------------------------------------------------------
      Pro card tilt

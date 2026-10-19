@@ -520,3 +520,48 @@ s.was, .price-box s, .pc-was s { text-decoration-thickness: 2px; text-decoration
 html[lang="ar"] .soon { letter-spacing: 0; font-size: 13px; }
 @media (max-width: 960px) { .guide-grid { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .guide { padding-block: 64px; } }
+
+/* ---------- Lighter phone layout ---------- */
+.lede-short, .more-toggle, .mcta { display: none; }
+.ref-toggle { align-self: flex-start; margin: -2px 0 0; font-size: 14px; color: var(--muted); }
+@media (max-width: 640px) {
+  /* hero: short pitch, form sooner */
+  .hero { gap: 26px; padding-block: 10px 48px; }
+  .hero-copy { gap: 14px; padding-top: 0; }
+  .hero h1 { font-size: 46px; }
+  html[lang="ar"] .hero h1 { font-size: 42px; }
+  .lede-long, .hero .pro-teaser { display: none; }
+  .lede-short { display: block; font-size: 17px; }
+  .sec-head { margin-bottom: 22px; gap: 10px; }
+  .sec-head h2, .pro-copy h2 { font-size: 32px; }
+  .pro-sec, .how, .guide, .faq-sec, .final { padding-block: 52px; }
+
+  /* "show more" lists */
+  .more-toggle { display: inline-block; align-self: flex-start; font-size: 14px; font-weight: 700; color: var(--fg); text-decoration: none;
+    padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+  .pro-sec:not(.show-all) .pro-perks li.more, .faq-sec:not(.show-all) .faq details.more { display: none; }
+  .show-all .more-toggle { display: none; }
+
+  /* Pro: smaller card, no repeated step chips */
+  .pro-stage { padding: 0; }
+  .pro-card { width: 86%; padding: 18px; }
+  .pro-steps { display: none; }
+  .pro-copy { gap: 16px; }
+
+  /* side-swipe cards instead of tall stacks */
+  .how .steps, .guide-grid {
+    display: flex; flex-direction: row; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    margin-inline: -16px; padding: 4px 16px 14px; scroll-padding-inline: 16px; }
+  .how .steps::-webkit-scrollbar, .guide-grid::-webkit-scrollbar { display: none; }
+  .how .steps li { flex: 0 0 80%; scroll-snap-align: start; border: 1px solid var(--line); border-radius: 18px; padding: 18px; background: var(--surface); grid-template-columns: 36px 1fr; }
+  .how .steps li:last-child { border-bottom: 1px solid var(--line); }
+  .guide-grid .gcard { flex: 0 0 84%; scroll-snap-align: start; padding: 20px; }
+  .how-grid { gap: 18px; }
+
+  /* sticky join button once you've scrolled past the form */
+  .mcta { display: block; position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    transform: translateY(160%); visibility: hidden; transition: transform .28s ease, visibility 0s linear .28s; pointer-events: none; }
+  .mcta.show { transform: none; visibility: visible; transition: transform .28s ease; pointer-events: auto; }
+  .mcta .cta { width: 100%; min-height: 54px; box-shadow: 0 14px 40px -8px rgba(241, 7, 163, .75); }
+  .foot { padding-bottom: 96px; }
+}

@@ -62,8 +62,10 @@
       <p class="eyebrow" data-i18n="hero.eyebrow">Early access · Greater Cairo</p>
       <h1 data-for="work" data-i18n="hero.titleWork">Stop hunting for jobs.<br>Get <span class="grad-text">wantd.</span></h1>
       <h1 data-for="hire" data-i18n="hero.titleHire">500 CVs in.<br><span class="grad-text">Your top 3 out.</span></h1>
-      <p class="lede" data-for="work" data-i18n="hero.ledeWork">Build your profile once and wantd sends it to every company hiring for your role. They show the salary upfront and invite you to interview. No more applying.</p>
-      <p class="lede" data-for="hire" data-i18n="hero.ledeHire">Post a role and wantd sends you only the people who match, ranked, each with a CV and a 60-second video intro. No more sorting piles.</p>
+      <p class="lede lede-long" data-for="work" data-i18n="hero.ledeWork">Build your profile once and wantd sends it to every company hiring for your role. They show the salary upfront and invite you to interview. No more applying.</p>
+      <p class="lede lede-long" data-for="hire" data-i18n="hero.ledeHire">Post a role and wantd sends you only the people who match, ranked, each with a CV and a 60-second video intro. No more sorting piles.</p>
+      <p class="lede lede-short" data-for="work" data-i18n="hero.shortWork">Build one profile. Companies hiring for your role come to you, salary upfront.</p>
+      <p class="lede lede-short" data-for="hire" data-i18n="hero.shortHire">Post a role. Get a ranked shortlist of matched candidates, not a pile of CVs.</p>
 
       <a class="pro-teaser" href="#pro">
         <span class="pro-chip">PRO</span>
@@ -182,7 +184,8 @@
             </div>
           </div>
 
-          <div class="field ref-field">
+          <button type="button" class="linkish ref-toggle" data-i18n="f.haveCode">Have an invite code?</button>
+          <div class="field ref-field" hidden>
             <label for="ref-code"><span data-i18n="f.refCode">Invite code</span> <span class="opt" data-i18n="f.optional">(optional)</span></label>
             <input id="ref-code" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7QX2MP" dir="ltr">
           </div>
@@ -293,21 +296,22 @@
           <li data-i18n="pro.w1"><b>Shown first</b> on every company's shortlist</li>
           <li data-i18n="pro.w2"><b>See which companies viewed</b> your profile</li>
           <li data-i18n="pro.w3"><b>Salary insights</b>: what companies pay for your role and area</li>
-          <li data-i18n="pro.w5"><b>Matched to more roles</b>, not just your top pick</li>
-          <li data-i18n="pro.w6"><b>Profile and video review</b> by the wantd team</li>
-          <li data-i18n="pro.w8"><b>Verified Pro badge</b> that makes you stand out</li>
+          <li class="more" data-i18n="pro.w5"><b>Matched to more roles</b>, not just your top pick</li>
+          <li class="more" data-i18n="pro.w6"><b>Profile and video review</b> by the wantd team</li>
+          <li class="more" data-i18n="pro.w8"><b>Verified Pro badge</b> that makes you stand out</li>
         </ul>
         <ul class="pro-perks" data-for="hire">
           <li data-i18n="pro.h1"><b>Featured job posts</b> at the top for candidates</li>
           <li data-i18n="pro.h2"><b>Open to Offers access</b>: reach employed talent</li>
           <li data-i18n="pro.h3"><b>Pre-screened shortlists</b> for every role</li>
-          <li data-i18n="pro.h4"><b>Salary benchmarks</b> for every role you hire</li>
-          <li data-i18n="pro.h5"><b>Bulk interview scheduling</b> in one click</li>
-          <li data-i18n="pro.h6"><b>Unlimited roles</b> and team seats</li>
-          <li data-i18n="pro.h7"><b>Verified employer badge</b> candidates trust</li>
-          <li data-i18n="pro.h8"><b>A dedicated hiring partner</b> on WhatsApp</li>
+          <li class="more" data-i18n="pro.h4"><b>Salary benchmarks</b> for every role you hire</li>
+          <li class="more" data-i18n="pro.h5"><b>Bulk interview scheduling</b> in one click</li>
+          <li class="more" data-i18n="pro.h6"><b>Unlimited roles</b> and team seats</li>
+          <li class="more" data-i18n="pro.h7"><b>Verified employer badge</b> candidates trust</li>
+          <li class="more" data-i18n="pro.h8"><b>A dedicated hiring partner</b> on WhatsApp</li>
         </ul>
 
+        <button type="button" class="linkish more-toggle" data-target=".pro-perks" data-i18n="pro.allPerks">See all Pro perks</button>
         <ol class="pro-steps">
           <li data-i18n="pro.s1">Join the early list</li>
           <li data-i18n="pro.s2">Share your link (uni groups work best)</li>
@@ -419,23 +423,24 @@
     </div>
     <div class="faq" data-for="work">
       <details><summary data-i18n="faq.w1q">Is it free?</summary><p data-i18n="faq.w1a">Joining and being matched is free. Pro is optional and costs 79 EGP a month, and you can get 3 months of it free (worth 237 EGP) by inviting 5 friends.</p></details>
-      <details><summary data-i18n="faq.w2q">How does the invite reward work?</summary><p data-i18n="faq.w2a">After you join, you get a personal link (we email it to you too). When 5 friends join wantd through it, you unlock 3 months of Pro, starting the day we launch. We'll email you as each friend joins.</p></details>
-      <details><summary data-i18n="faq.w7q">How do I see who I invited?</summary><p data-i18n="faq.w7a">Tap "My invites" at the top of this page on the phone you signed up with. On another phone, open the "See who joined" link in your welcome email, or tap "Already joined? Get your invite link" under the form and we'll email it to you again.</p></details>
-      <details><summary data-i18n="faq.w3q">What goes in my profile?</summary><p data-i18n="faq.w3a">Your role, area, expected salary, your CV and a 60-second video intro. No CV yet? The app builds one with you by asking simple questions.</p></details>
       <details><summary data-i18n="faq.w8q">I'm a student with no experience. Is wantd for me?</summary><p data-i18n="faq.w8a">Yes. The app guides you step by step: it helps you find roles that fit, builds your first CV from your studies, projects and activities, and gets you ready for interviews. Many companies on wantd hire juniors and fresh grads.</p></details>
       <details><summary data-i18n="faq.w4q">Will my current employer see me?</summary><p data-i18n="faq.w4a">No. You can block your company, and your name and photo stay hidden until you accept an offer.</p></details>
       <details><summary data-i18n="faq.w5q">Are the companies real?</summary><p data-i18n="faq.w5a">Every employer is verified with official company papers before they can contact anyone. No fake job ads.</p></details>
-      <details><summary data-i18n="faq.w6q">When does wantd launch?</summary><p data-i18n="faq.w6a">Soon, starting in Greater Cairo. Everyone on the early list hears first, on WhatsApp.</p></details>
+      <details class="more"><summary data-i18n="faq.w2q">How does the invite reward work?</summary><p data-i18n="faq.w2a">After you join, you get a personal link (we email it to you too). When 5 friends join wantd through it, you unlock 3 months of Pro, starting the day we launch. We'll email you as each friend joins.</p></details>
+      <details class="more"><summary data-i18n="faq.w7q">How do I see who I invited?</summary><p data-i18n="faq.w7a">Tap "My invites" at the top of this page on the phone you signed up with. On another phone, open the "See who joined" link in your welcome email, or tap "Already joined? Get your invite link" under the form and we'll email it to you again.</p></details>
+      <details class="more"><summary data-i18n="faq.w3q">What goes in my profile?</summary><p data-i18n="faq.w3a">Your role, area, expected salary, your CV and a 60-second video intro. No CV yet? The app builds one with you by asking simple questions.</p></details>
+      <details class="more"><summary data-i18n="faq.w6q">When does wantd launch?</summary><p data-i18n="faq.w6a">Soon, starting in Greater Cairo. Everyone on the early list hears first, on WhatsApp.</p></details>
     </div>
     <div class="faq" data-for="hire">
       <details><summary data-i18n="faq.h1q">How is this different from a job board?</summary><p data-i18n="faq.h1a">Job boards send you everyone who clicks apply. wantd sends you only the people who match your role, area and salary range, ranked by fit.</p></details>
-      <details><summary data-i18n="faq.h2q">How does the invite reward work?</summary><p data-i18n="faq.h2a">After you join, you get a personal link. Share it with other companies or with people looking for work. When 5 of them join, your company gets 3 months of Pro, starting the day we launch.</p></details>
-      <details><summary data-i18n="faq.w7q">How do I see who I invited?</summary><p data-i18n="faq.w7a">Tap "My invites" at the top of this page on the phone you signed up with. On another phone, open the "See who joined" link in your welcome email, or tap "Already joined? Get your invite link" under the form and we'll email it to you again.</p></details>
-      <details><summary data-i18n="faq.h3q">Which roles can we hire for?</summary><p data-i18n="faq.h3a">We're starting with customer service, sales and junior marketing roles in Greater Cairo, and adding more over time.</p></details>
       <details><summary data-i18n="faq.h4q">What does it cost?</summary><p data-i18n="faq.h4a">Joining the early list is free. We'll share plan pricing with you before launch, and Pro is free for 3 months if 5 people join with your link.</p></details>
       <details><summary data-i18n="faq.h5q">Why do we have to be verified?</summary><p data-i18n="faq.h5a">Verification keeps fake job ads off wantd. That's why candidates trust your invites and actually reply.</p></details>
       <details><summary data-i18n="faq.h6q">When can we start?</summary><p data-i18n="faq.h6a">Early-list companies are set up first, before the public launch. We'll contact you on WhatsApp to post your first role.</p></details>
+      <details class="more"><summary data-i18n="faq.h2q">How does the invite reward work?</summary><p data-i18n="faq.h2a">After you join, you get a personal link. Share it with other companies or with people looking for work. When 5 of them join, your company gets 3 months of Pro, starting the day we launch.</p></details>
+      <details class="more"><summary data-i18n="faq.w7q">How do I see who I invited?</summary><p data-i18n="faq.w7a">Tap "My invites" at the top of this page on the phone you signed up with. On another phone, open the "See who joined" link in your welcome email, or tap "Already joined? Get your invite link" under the form and we'll email it to you again.</p></details>
+      <details class="more"><summary data-i18n="faq.h3q">Which roles can we hire for?</summary><p data-i18n="faq.h3a">We're starting with customer service, sales and junior marketing roles in Greater Cairo, and adding more over time.</p></details>
     </div>
+    <button type="button" class="linkish more-toggle faq-more" data-target=".faq" data-i18n="faq.more">More questions</button>
   </section>
 
   <!-- FINAL CTA -->
@@ -448,6 +453,10 @@
     </div>
   </section>
 </main>
+
+<div class="mcta" id="mcta" aria-hidden="true">
+  <a class="cta" href="#join" tabindex="-1"><span data-for="work" data-i18n="mcta.work">Join free · get your invite link</span><span data-for="hire" data-i18n="mcta.hire">Get early access for your company</span></a>
+</div>
 
 <footer class="wrap foot">
   <span dir="ltr">© 2026 wantd</span>
