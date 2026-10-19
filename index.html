@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>wantd | Let the jobs find you</title>
+<meta name="description" content="wantd matches people and companies in Greater Cairo automatically. Candidates build one profile and get invited to interviews. Companies get a ready shortlist for every role.">
+<meta name="theme-color" content="#050505">
+<meta property="og:type" content="website">
+<meta property="og:title" content="wantd | Let the jobs find you">
+<meta property="og:description" content="Stop hunting for jobs. Get wantd. Early access is open in Greater Cairo.">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Manrope:wght@400;500;700&family=Cairo:wght@400;600;700;800;900&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<!-- Celebrating-t mark, reused everywhere via <use href="#mark"> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="mark-grad" gradientUnits="userSpaceOnUse" x1="920" y1="720" x2="1160" y2="620">
+      <stop offset="0" stop-color="#7B2FF7"/><stop offset=".18" stop-color="#B620E8"/><stop offset=".4" stop-color="#F107A3"/><stop offset="1" stop-color="#FF9A3C"/>
+    </linearGradient>
+    <symbol id="mark" viewBox="822 535 440 440">
+      <rect x="822" y="535" width="440" height="440" rx="99" fill="#000" stroke="#2A2A2E" stroke-width="10"/>
+      <path fill="url(#mark-grad)" d="M929 696 L1005 696 C1055 694 1095 660 1095 606 L1156 606 C1156 700 1100 760 1030 768 L1030 815 C1030 838 1042 850 1062 850 L1090 850 L1090 905 L1048 905 C995 905 960 870 960 815 L960 769 L929 769 Z"/>
+      <circle cx="992" cy="648" r="32" fill="#fff"/>
+    </symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+<header class="topbar">
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="wantd" dir="ltr">
+      <svg width="34" height="34" aria-hidden="true"><use href="#mark"/></svg>
+      <span>wantd</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#candidates" data-i18n="nav.cand">For candidates</a>
+      <a href="#companies" data-i18n="nav.comp">For companies</a>
+    </nav>
+    <button class="lang" id="lang-btn" type="button" data-i18n="nav.lang" lang="ar">عربي</button>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- HERO -->
+  <section class="hero wrap" id="top">
+    <div class="hero-copy">
+      <p class="eyebrow" data-i18n="hero.eyebrow">Early access · Greater Cairo</p>
+      <h1 data-i18n="hero.title">Stop hunting for jobs.<br>Get <span class="grad-text">wantd.</span></h1>
+      <p class="lede" data-i18n="hero.lede">wantd matches people and companies automatically. Looking for work? Build one profile and get invited to interviews. Hiring? Post a role and get a ready shortlist. No CV spam. No ghosting.</p>
+      <div class="notif" aria-hidden="true">
+        <svg width="40" height="40"><use href="#mark"/></svg>
+        <div><small data-i18n="hero.notifSmall">wantd · now</small><b data-i18n="hero.notif">A company wants to interview you</b></div>
+      </div>
+    </div>
+
+    <div class="choices">
+      <a class="choice" href="#candidates">
+        <span class="choice-tag" data-i18n="nav.cand">For candidates</span>
+        <strong data-i18n="hero.c1title">I want a job</strong>
+        <span class="choice-text" data-i18n="hero.c1text">Get matched to every company hiring for your role. Free.</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="choice" href="#companies">
+        <span class="choice-tag" data-i18n="nav.comp">For companies</span>
+        <strong data-i18n="hero.c2title">I'm hiring</strong>
+        <span class="choice-text" data-i18n="hero.c2text">Get a ranked shortlist of matched candidates for every role.</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- CANDIDATES -->
+  <section class="side" id="candidates" aria-labelledby="cand-title">
+    <div class="wrap side-grid">
+      <div class="side-copy">
+        <div class="sec-head">
+          <p class="eyebrow" data-i18n="nav.cand">For candidates</p>
+          <h2 id="cand-title" data-i18n="cand.title">Let the jobs <span class="grad-text">find you.</span></h2>
+          <p class="lede" data-i18n="cand.lede">Set up your profile once. Every company hiring for your role sees you automatically, and you never send another application.</p>
+        </div>
+
+        <ol class="steps">
+          <li><h3 data-i18n="cand.s1t">Build your profile</h3><p data-i18n="cand.s1p">Your role, area, expected salary and a 60-second video intro. No CV needed.</p></li>
+          <li><h3 data-i18n="cand.s2t">Get sent to companies</h3><p data-i18n="cand.s2p">wantd sends you to every verified employer hiring for your role. You never apply.</p></li>
+          <li><h3 data-i18n="cand.s3t">Say yes to interviews</h3><p data-i18n="cand.s3p">Invites show the salary upfront. Accept or ignore in one tap.</p></li>
+        </ol>
+
+        <div class="callout">
+          <h3 data-i18n="cand.ootTitle">Already have a job? Stay Open to Offers.</h3>
+          <p data-i18n="cand.ootText">Your current employer is blocked from seeing you, and your name and photo stay hidden until you accept. Only offers that show the salary get through.</p>
+        </div>
+
+        <div class="perks">
+          <p class="eyebrow" data-i18n="perks.title">Early-bird perks</p>
+          <ul>
+            <li data-i18n="cand.perk1"><b>3 months of Pro free.</b> Shown first on every employer's shortlist.</li>
+            <li data-i18n="cand.perk2"><b>Founding member badge</b> on your profile, forever.</li>
+            <li data-i18n="cand.perk3"><b>First access</b> to the first companies on wantd.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" id="join-candidate">
+        <div class="form-view">
+          <div class="card-head">
+            <h3 class="card-title" data-i18n="cand.formTitle">Reserve your spot</h3>
+            <p class="fine" data-i18n="form.free">Free. Takes 30 seconds.</p>
+          </div>
+          <form data-type="candidate" novalidate>
+            <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+            <div class="field"><label for="c-name" data-i18n="f.name">Full name</label><input id="c-name" name="name" autocomplete="name" maxlength="120" required></div>
+            <div class="row">
+              <div class="field"><label for="c-phone" data-i18n="f.phone">WhatsApp number</label><input id="c-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01x xxxx xxxx" dir="ltr" required></div>
+              <div class="field"><label for="c-city" data-i18n="f.city">City</label>
+                <select id="c-city" name="city">
+                  <option value="Cairo" data-i18n="city.cairo">Cairo</option>
+                  <option value="Giza" data-i18n="city.giza">Giza</option>
+                  <option value="New Cairo" data-i18n="city.newcairo">New Cairo</option>
+                  <option value="6th of October" data-i18n="city.october">6th of October</option>
+                  <option value="New Capital" data-i18n="city.capital">New Capital</option>
+                  <option value="Alexandria" data-i18n="city.alex">Alexandria</option>
+                  <option value="Other" data-i18n="city.other">Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="field"><label for="c-email"><span data-i18n="f.email">Email</span> <span class="opt" data-i18n="f.optional">(optional)</span></label><input id="c-email" name="email" type="email" autocomplete="email" placeholder="you@email.com" dir="ltr" maxlength="200"></div>
+            <div class="field"><label for="c-role" data-i18n="f.role">Role you want</label>
+              <select id="c-role" name="role">
+                <option value="Customer service" data-i18n="role.cs">Customer service</option>
+                <option value="Sales" data-i18n="role.sales">Sales</option>
+                <option value="Marketing" data-i18n="role.marketing">Marketing</option>
+                <option value="Design" data-i18n="role.design">Design</option>
+                <option value="Software / IT" data-i18n="role.it">Software / IT</option>
+                <option value="Finance & accounting" data-i18n="role.finance">Finance &amp; accounting</option>
+                <option value="Operations" data-i18n="role.ops">Operations</option>
+                <option value="Other" data-i18n="role.other">Other</option>
+              </select>
+            </div>
+            <label class="check" for="c-employed"><input type="checkbox" id="c-employed" name="employed"><span><b data-i18n="f.employed">I already have a job</b><span data-i18n="f.employedText">Keep me private and only send offers that beat my current salary.</span></span></label>
+
+            <p class="error" role="alert" hidden></p>
+            <button class="cta" type="submit" data-i18n="cand.submit">Reserve my spot</button>
+            <p class="fine" data-i18n="cand.fine">We'll only use your number to tell you when wantd launches. No spam, and we never share your details.</p>
+          </form>
+        </div>
+
+        <div class="done-view" hidden>
+          <svg width="56" height="56" aria-hidden="true"><use href="#mark"/></svg>
+          <h3 class="done-title" tabindex="-1"></h3>
+          <p class="done-text"></p>
+          <p class="fine" data-i18n="done.shareCand">Know someone job hunting? Send them wantd.</p>
+          <div class="share-row">
+            <a class="ghost wa" target="_blank" rel="noopener" data-i18n="done.wa">Share on WhatsApp</a>
+            <button class="ghost copy" type="button" data-i18n="done.copy">Copy link</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPANIES -->
+  <section class="side side-alt" id="companies" aria-labelledby="comp-title">
+    <div class="wrap side-grid">
+      <div class="side-copy">
+        <div class="sec-head">
+          <p class="eyebrow" data-i18n="nav.comp">For companies</p>
+          <h2 id="comp-title" data-i18n="comp.title">500 CVs in.<br><span class="grad-text">Your top 3 out.</span></h2>
+          <p class="lede" data-i18n="comp.lede">Stop sorting through piles of CVs. Post a role and wantd sends you only the people who match, ranked, each with a video intro.</p>
+        </div>
+
+        <div class="shortlist" aria-hidden="true">
+          <div class="sl-head">
+            <span class="sl-role" data-i18n="sl.role">Customer service · Nasr City</span>
+            <span class="sl-badge" data-i18n="sl.ready">Shortlist ready</span>
+          </div>
+          <p class="sl-sub" data-i18n="sl.sub">500 CVs filtered → your top 3</p>
+          <ul>
+            <li><span class="av">NA</span><span class="who"><b data-i18n="sl.n1">Nour A.</b><small data-i18n="sl.d1">English B2 · 2 yrs experience</small></span><span class="match" data-i18n="sl.m1">98% match</span></li>
+            <li><span class="av">OK</span><span class="who"><b data-i18n="sl.n2">Omar K.</b><small data-i18n="sl.d2">Sales background · 3 yrs</small></span><span class="match" data-i18n="sl.m2">95% match</span></li>
+            <li><span class="av">SM</span><span class="who"><b data-i18n="sl.n3">Salma M.</b><small data-i18n="sl.d3">Call center · 1 yr</small></span><span class="match" data-i18n="sl.m3">93% match</span></li>
+          </ul>
+          <div class="sl-foot"><span data-i18n="sl.invite">Invite all 3 to interview</span><span class="arrow">→</span></div>
+        </div>
+
+        <ol class="steps">
+          <li><h3 data-i18n="comp.s1t">Post a role</h3><p data-i18n="comp.s1p">Add the role, area and salary range. Takes two minutes.</p></li>
+          <li><h3 data-i18n="comp.s2t">Get a ready shortlist</h3><p data-i18n="comp.s2p">wantd sends you every candidate who matches, ranked by fit.</p></li>
+          <li><h3 data-i18n="comp.s3t">Invite in one click</h3><p data-i18n="comp.s3p">Pick who you like and send interview invites. They confirm from their phone.</p></li>
+        </ol>
+
+        <div class="values">
+          <div class="callout">
+            <h3 data-i18n="comp.v1t">Reach people who aren't applying anywhere</h3>
+            <p data-i18n="comp.v1p">Open to Offers gives you access to employed talent who are quietly open to a better job.</p>
+          </div>
+          <div class="callout">
+            <h3 data-i18n="comp.v2t">Every company is verified</h3>
+            <p data-i18n="comp.v2p">Companies are checked with official papers before contacting anyone. That's why candidates actually reply.</p>
+          </div>
+        </div>
+
+        <div class="perks">
+          <p class="eyebrow" data-i18n="perks.title">Early-bird perks</p>
+          <ul>
+            <li data-i18n="comp.perk1"><b>60 days free</b> on any hiring plan.</li>
+            <li data-i18n="comp.perk2"><b>A ready shortlist</b> for every role you post.</li>
+            <li data-i18n="comp.perk3"><b>Set up first</b>, before the public launch.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" id="join-company">
+        <div class="form-view">
+          <div class="card-head">
+            <h3 class="card-title" data-i18n="comp.formTitle">Get early access for your company</h3>
+            <p class="fine" data-i18n="form.free">Free. Takes 30 seconds.</p>
+          </div>
+          <form data-type="employer" novalidate>
+            <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+            <div class="field"><label for="e-company" data-i18n="f.company">Company name</label><input id="e-company" name="company" autocomplete="organization" maxlength="160" required></div>
+            <div class="row">
+              <div class="field"><label for="e-name" data-i18n="f.yourName">Your name</label><input id="e-name" name="name" autocomplete="name" maxlength="120" required></div>
+              <div class="field"><label for="e-phone" data-i18n="f.phone">WhatsApp number</label><input id="e-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01x xxxx xxxx" dir="ltr" required></div>
+            </div>
+            <div class="field"><label for="e-email" data-i18n="f.workEmail">Work email</label><input id="e-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" dir="ltr" maxlength="200" required></div>
+            <div class="row">
+              <div class="field"><label for="e-hiring" data-i18n="f.hiring">Hiring for</label>
+                <select id="e-hiring" name="hiring_for">
+                  <option value="Customer service" data-i18n="role.cs">Customer service</option>
+                  <option value="Sales" data-i18n="role.sales">Sales</option>
+                  <option value="Marketing" data-i18n="role.marketing">Marketing</option>
+                  <option value="Design" data-i18n="role.design">Design</option>
+                  <option value="Software / IT" data-i18n="role.it">Software / IT</option>
+                  <option value="Finance & accounting" data-i18n="role.finance">Finance &amp; accounting</option>
+                  <option value="Operations" data-i18n="role.ops">Operations</option>
+                  <option value="Other" data-i18n="role.other">Other</option>
+                </select>
+              </div>
+              <div class="field"><label for="e-volume" data-i18n="f.volume">Hires per month</label>
+                <select id="e-volume" name="volume"><option>1–2</option><option>3–10</option><option>11–30</option><option>30+</option></select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="field"><label for="e-size" data-i18n="f.size">Company size</label>
+                <select id="e-size" name="company_size"><option>1–10</option><option>11–50</option><option>51–200</option><option>201–1,000</option><option>1,000+</option></select>
+              </div>
+              <div class="field"><label for="e-city" data-i18n="f.city">City</label>
+                <select id="e-city" name="city">
+                  <option value="Cairo" data-i18n="city.cairo">Cairo</option>
+                  <option value="Giza" data-i18n="city.giza">Giza</option>
+                  <option value="New Cairo" data-i18n="city.newcairo">New Cairo</option>
+                  <option value="6th of October" data-i18n="city.october">6th of October</option>
+                  <option value="New Capital" data-i18n="city.capital">New Capital</option>
+                  <option value="Alexandria" data-i18n="city.alex">Alexandria</option>
+                  <option value="Other" data-i18n="city.other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <p class="error" role="alert" hidden></p>
+            <button class="cta" type="submit" data-i18n="comp.submit">Get early access</button>
+            <p class="fine" data-i18n="comp.fine">We'll message you on WhatsApp to set up your first role. Your details are never shared.</p>
+          </form>
+        </div>
+
+        <div class="done-view" hidden>
+          <svg width="56" height="56" aria-hidden="true"><use href="#mark"/></svg>
+          <h3 class="done-title" tabindex="-1"></h3>
+          <p class="done-text"></p>
+          <p class="fine" data-i18n="done.shareComp">Know another company that's hiring? Send them wantd.</p>
+          <div class="share-row">
+            <a class="ghost wa" target="_blank" rel="noopener" data-i18n="done.wa">Share on WhatsApp</a>
+            <button class="ghost copy" type="button" data-i18n="done.copy">Copy link</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq-sec wrap" aria-labelledby="faq-title">
+    <div class="sec-head">
+      <p class="eyebrow" data-i18n="faq.eyebrow">Questions</p>
+      <h2 id="faq-title" data-i18n="faq.title">Before you sign up.</h2>
+    </div>
+    <div class="tabs" role="tablist" aria-label="FAQ">
+      <button type="button" role="tab" id="tab-c" aria-controls="faq-c" aria-selected="true" data-i18n="nav.cand">For candidates</button>
+      <button type="button" role="tab" id="tab-e" aria-controls="faq-e" aria-selected="false" tabindex="-1" data-i18n="nav.comp">For companies</button>
+    </div>
+    <div class="faq" id="faq-c" role="tabpanel" aria-labelledby="tab-c">
+      <details><summary data-i18n="faq.c1q">Is it free?</summary><p data-i18n="faq.c1a">Joining and being matched is free. Pro, which puts you first on shortlists, is optional. Early-list members get it free for 3 months.</p></details>
+      <details><summary data-i18n="faq.c2q">Will my current employer see me?</summary><p data-i18n="faq.c2a">No. You can block your company, and your name and photo stay hidden until you accept an offer.</p></details>
+      <details><summary data-i18n="faq.c3q">Do I need a CV?</summary><p data-i18n="faq.c3a">No. Your profile and a 60-second video intro do the job. You can still add a CV if you have one.</p></details>
+      <details><summary data-i18n="faq.c4q">Are the companies real?</summary><p data-i18n="faq.c4a">Every employer is verified with official company papers before they can contact anyone. No fake job ads.</p></details>
+      <details><summary data-i18n="faq.c5q">When does wantd launch?</summary><p data-i18n="faq.c5a">Soon, starting in Greater Cairo. Everyone on the early list hears first, on WhatsApp.</p></details>
+    </div>
+    <div class="faq" id="faq-e" role="tabpanel" aria-labelledby="tab-e" hidden>
+      <details><summary data-i18n="faq.e1q">How is this different from a job board?</summary><p data-i18n="faq.e1a">Job boards send you everyone who clicks apply. wantd sends you only the people who match your role, area and salary range, ranked by fit.</p></details>
+      <details><summary data-i18n="faq.e2q">Which roles can we hire for?</summary><p data-i18n="faq.e2a">We're starting with customer service, sales and junior marketing roles in Greater Cairo, and adding more over time.</p></details>
+      <details><summary data-i18n="faq.e3q">What does it cost?</summary><p data-i18n="faq.e3a">Companies on the early list get 60 days free on any hiring plan. We'll share plan pricing with you before your free period ends.</p></details>
+      <details><summary data-i18n="faq.e4q">Why do we have to be verified?</summary><p data-i18n="faq.e4a">Verification keeps fake job ads off wantd. That's why candidates trust your invites and actually reply.</p></details>
+      <details><summary data-i18n="faq.e5q">When can we start?</summary><p data-i18n="faq.e5a">Early-list companies are set up first, before the public launch. We'll contact you on WhatsApp to post your first role.</p></details>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="final wrap">
+    <h2 data-i18n="final.title">Let the jobs<br><span class="grad-text">find you.</span></h2>
+    <p class="lede" data-i18n="final.text">Join the early list. It's free and takes 30 seconds.</p>
+    <div class="final-ctas">
+      <a class="cta" href="#join-candidate" data-i18n="hero.c1title">I want a job</a>
+      <a class="cta cta-outline" href="#join-company" data-i18n="hero.c2title">I'm hiring</a>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span dir="ltr">© 2026 wantd</span>
+  <span data-i18n="foot.privacy">We only use your details to contact you about wantd.</span>
+  <span data-i18n="foot.made">Made in Cairo</span>
+</footer>
+
+</body>
+</html>

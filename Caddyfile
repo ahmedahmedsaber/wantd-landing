@@ -1,0 +1,16 @@
+# Railway sets $PORT; default to 8080 for local runs.
+:{$PORT:8080} {
+	root * /srv
+	encode zstd gzip
+	file_server
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+	}
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=604800"
+	@pages path / /index.html /config.js /app.js /styles.css
+	header @pages Cache-Control "no-cache"
+}
