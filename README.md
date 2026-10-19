@@ -33,24 +33,24 @@ you     ──▶ /admin ──(Supabase login, admins only)──▶ tables + a
 
 1. **Database**: Supabase → SQL Editor → paste all of `supabase.sql` → Run. It's safe to re-run, and it never deletes sign-ups.
 2. **Function**: Supabase → Edge Functions → `signup` → replace the code with `supabase/functions/signup/index.ts` → Deploy. Keep **"Enforce JWT verification" OFF**.
-   Secrets: `RESEND_API_KEY`, `EMAIL_FROM` (`wantd <hello@yourdomain.com>`), `SITE_URL` (`https://yourdomain.com`), and optionally `IPINFO_TOKEN`.
+   Secrets: `RESEND_API_KEY`, `EMAIL_FROM` (`wantd <hello@www.wantdeg.com>`), `SITE_URL` (`https://www.wantdeg.com`), and optionally `IPINFO_TOKEN`.
 3. **Your admin login**:
    - Supabase → Authentication → Users → **Add user** → your email + a password (tick *Auto confirm*).
    - `ahmedjnr14@gmail.com` is already in the `admins` table. Add more people from the dashboard's **Settings** tab.
    - Recommended: Authentication → Sign In / Providers → turn **off "Allow new users to sign up"**. Admin access is granted only through the `admins` table anyway.
 4. **Push** to GitHub. Railway redeploys automatically.
-5. Open **`https://yourdomain.com/admin`** and sign in.
+5. Open **`https://www.wantdeg.com/admin`** and sign in.
 
 ## Your own visits
 
-The dashboard marks the browser you use it in as "don't count me". On your phone, open `yourdomain.com/?notrack=1` once (`?notrack=0` undoes it). You can also flip it in **Settings**.
+The dashboard marks the browser you use it in as "don't count me". On your phone, open `www.wantdeg.com/?notrack=1` once (`?notrack=0` undoes it). You can also flip it in **Settings**.
 
 ## Links for Instagram
 
 ```
-https://yourdomain.com/?utm_source=instagram&utm_campaign=claw_machine
-https://yourdomain.com/?for=hire&utm_source=instagram&utm_campaign=funnel   ← opens on "I'm hiring"
-https://yourdomain.com/?lang=ar                                             ← opens in Arabic
+https://www.wantdeg.com/?utm_source=instagram&utm_campaign=claw_machine
+https://www.wantdeg.com/?for=hire&utm_source=instagram&utm_campaign=funnel   ← opens on "I'm hiring"
+https://www.wantdeg.com/?lang=ar                                             ← opens in Arabic
 ```
 
 The dashboard groups visitors and sign-ups by `utm_source` and `utm_campaign`, so tag every post.
@@ -61,3 +61,9 @@ The dashboard groups visitors and sign-ups by `utm_source` and `utm_campaign`, s
 - "Email me my link" sends at most one email per sign-up every 10 minutes, and gives the same answer whether or not the email exists.
 - CVs are not collected on the waitlist. Candidates add them in the app later. The old `cv_path` column stays but is unused.
 - Settings → *Delete old analytics* removes visitors, sessions and events before a date. Sign-ups are never touched.
+
+## Live
+
+- Site: https://www.wantdeg.com (Railway custom domain; DNS at Vondera)
+- `wantdeg.com` → `www` via ForwardDomain.net (A `@` 167.172.5.31 + TXT `fwd` `forward-domain=https://www.wantdeg.com`)
+- Admin: https://www.wantdeg.com/admin
