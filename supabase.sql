@@ -53,6 +53,9 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 
 create unique index if not exists signups_type_phone_key   on public.signups (type, phone);
+-- One person, one account: a phone number or email can only be used once, across both tabs.
+create unique index if not exists signups_phone_key        on public.signups (phone);
+create unique index if not exists signups_email_key        on public.signups (lower(email)) where email is not null;
 create unique index if not exists signups_ref_code_key     on public.signups (ref_code);
 create unique index if not exists signups_me_token_key     on public.signups (me_token);
 create index        if not exists signups_referred_by_idx  on public.signups (referred_by);

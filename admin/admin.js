@@ -379,6 +379,7 @@
     bars($('#engagement'), [
       { label: 'Saw the Pro section', value: sec.pro || 0 },
       { label: 'Saw How it works', value: sec.how || 0 },
+      { label: 'Saw the “No CV?” guide', value: sec.guide || 0 },
       { label: 'Saw the FAQ', value: sec.faq || 0 },
       { label: 'Switched to “I’m hiring”', value: mo.hire || 0, cls: 'hire' },
       { label: 'Switched to “I want to work”', value: mo.work || 0, cls: 'work' },
@@ -655,7 +656,7 @@
       ? await sb.from('signups').update(patch).eq('id', editing.id)
       : await sb.from('signups').insert(Object.assign(patch, { me_token: newToken() }));
     btn.disabled = false;
-    if (res.error) return edFail(res.error.code === '23505' ? 'That phone number (for this type) or invite code is already used.' : res.error.message);
+    if (res.error) return edFail(res.error.code === '23505' ? 'That phone number, email or invite code is already used by another sign-up.' : res.error.message);
     ed.close();
     toast(editing ? 'Saved' : 'Added');
     reload();

@@ -500,3 +500,23 @@ s.was, .price-box s, .pc-was s { text-decoration-thickness: 2px; text-decoration
 .money { position: relative; }
 .money input { padding-inline-end: 120px; font-weight: 700; letter-spacing: .02em; }
 .money .cur { position: absolute; inset-inline-end: 14px; top: 50%; transform: translateY(-50%); font-size: 14px; font-weight: 700; color: var(--dim); pointer-events: none; }
+
+/* ---------- Guided start (no CV / students) ---------- */
+.guide { padding-block: 88px; border-top: 1px solid var(--line); }
+.guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.gcard { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 26px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); }
+.gcard h3 { font-size: 21px; font-weight: 800; }
+.gcard p { color: var(--muted); }
+.gnum { font-family: 'Archivo', sans-serif; font-weight: 900; font-size: 15px; color: var(--pink); }
+.gcard.featured { background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--grad) border-box; border: 1.5px solid transparent; box-shadow: 0 30px 70px -40px rgba(241, 7, 163, .6); }
+.cv-demo { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; font-size: 14px; }
+.cv-demo .q, .cv-demo .a { max-width: 88%; padding: 10px 14px; border-radius: 16px; }
+.cv-demo .q { background: var(--surface-2); border: 1px solid var(--line); border-end-start-radius: 4px; }
+.cv-demo .a { align-self: flex-end; background: var(--grad); border-end-end-radius: 4px; font-weight: 600; }
+.cv-demo .out { padding: 12px 14px; border-radius: 14px; background: var(--bg); border: 1px dashed var(--line-hover); color: var(--fg); }
+.cv-demo .out b { color: var(--pink); }
+.guide-note { margin-top: 18px; color: var(--muted); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.soon { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(241, 7, 163, .45); color: var(--fg); }
+html[lang="ar"] .soon { letter-spacing: 0; font-size: 13px; }
+@media (max-width: 960px) { .guide-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .guide { padding-block: 64px; } }

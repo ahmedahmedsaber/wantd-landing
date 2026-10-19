@@ -71,6 +71,22 @@
     'f.salary': 'مرتبك الشهري الحالي',
     'f.egp': 'جنيه / الشهر',
     'f.salaryHint': 'سرّي: الشركات مش هتشوفه. هنبعتلك بس العروض اللي بتدفع أكتر.',
+    'guide.eyebrow': 'جديد في سوق الشغل؟ ابدأ من هنا',
+    'guide.title': 'مفيش سي ڤي؟ مفيش خبرة؟<br><span class="grad-text">إحنا هنمشي معاك خطوة بخطوة.</span>',
+    'guide.lede': 'الطلبة واللي بيدوّروا على أول شغل هياخدوا دليل خطوة بخطوة في الأبلكيشن، من إنك تعرف إنت شاطر في إيه لحد أول مقابلة.',
+    'guide.c1t': 'اعرف أنسب أول شغل ليك',
+    'guide.c1p': 'جاوب على كام سؤال عن دراستك وإيه اللي بتحبه وبتعرف تعمله، وإحنا نقترحلك الوظايف المناسبة ومرتباتها.',
+    'guide.c2t': 'اعمل السي ڤي بتاعك في ٥ دقايق',
+    'guide.c2p': 'معندكش سي ڤي؟ الأبلكيشن هيسألك أسئلة بسيطة واحد ورا التاني، ويحوّل إجاباتك لسي ڤي احترافي بالإنجليزي والعربي.',
+    'guide.q': 'عملت إيه في آخر مشروع أو تدريب؟',
+    'guide.a': 'كنت مسؤول السوشيال ميديا لنادي في الجامعة',
+    'guide.out': '"أدرت السوشيال ميديا لنادي طلابي فيه ٢٠٠٠ عضو، وزوّدت التفاعل ٤٠٪."',
+    'guide.c3t': 'جهّز نفسك للمقابلة',
+    'guide.c3p': 'سجّل الفيديو التعريفي بتاعك (٦٠ ثانية) مع نصايح، واتدرّب على أشهر أسئلة المقابلات، واعرف هتقابل إيه قبل ما تدخل.',
+    'guide.soon': 'في الأبلكيشن يوم الإطلاق',
+    'guide.note': 'مجانًا لكل اللي في القائمة المبكرة.',
+    'faq.w8q': 'أنا طالب ومعنديش خبرة. wantd مناسب ليّا؟',
+    'faq.w8a': 'أيوه. الأبلكيشن هيمشي معاك خطوة بخطوة: يساعدك تلاقي الوظايف المناسبة، يعمل أول سي ڤي ليك من دراستك ومشاريعك وأنشطتك، ويجهّزك للمقابلات. شركات كتير على wantd بتوظّف مبتدئين وخريجين جداد.',
     'nav.lang': 'English',
 
     'hero.eyebrow': 'وصول مبكر · القاهرة الكبرى',
@@ -182,7 +198,7 @@
     'faq.w2q': 'مكافأة الدعوة بتشتغل إزاي؟',
     'faq.w2a': 'بعد ما تسجّل بتاخد لينك خاص بيك (وبنبعتهولك على الإيميل كمان). لما ٥ من صحابك يسجّلوا في wantd من خلاله، بتفتح Pro لمدة ٣ شهور تبدأ يوم الإطلاق. وهنبعتلك إيميل مع كل صاحب يسجّل.',
     'faq.w3q': 'إيه اللي بيكون في البروفايل؟',
-    'faq.w3a': 'الوظيفة اللي عايزها، منطقتك، المرتب اللي متوقعه، السي ڤي بتاعك، وفيديو تعريفي ٦٠ ثانية. هتضيف السي ڤي والفيديو من الأبلكيشن لما نفتح.',
+    'faq.w3a': 'الوظيفة اللي عايزها، منطقتك، المرتب اللي متوقعه، السي ڤي بتاعك، وفيديو تعريفي ٦٠ ثانية. معندكش سي ڤي؟ الأبلكيشن هيعمله معاك بأسئلة بسيطة.',
     'faq.w4q': 'شركتي الحالية هتشوفني؟',
     'faq.w4a': 'لأ. تقدر تحجب شركتك، واسمك وصورتك بيفضلوا مخفيين لحد ما توافق على عرض.',
     'faq.w5q': 'الشركات حقيقية؟',
@@ -229,7 +245,8 @@
       emailed: function (e) { return 'We emailed your invite link to ' + e + '.'; },
       doneTextWork: "We'll message you on WhatsApp the day wantd opens.",
       doneTextHire: "We'll message you on WhatsApp before launch to set up your first role.",
-      dup: "You'd already joined, so here's your link again.",
+      dup: "You've already joined wantd, so we didn't create a new account. Here's your invite link.",
+      dupEmailed: 'We also emailed you a private link to see who joined.',
       status0: 'Share your link to get started.',
       statusN: function (n, left) { return n + ' of 5 joined. ' + left + ' more to unlock Pro.'; },
       statusDone: 'Pro unlocked! 3 months free from launch day.',
@@ -267,7 +284,8 @@
       emailed: function (e) { return 'بعتنا لينك الدعوة على ' + e + '.'; },
       doneTextWork: 'هنبعتلك على واتساب يوم ما wantd يفتح.',
       doneTextHire: 'هنكلمك على واتساب قبل الإطلاق عشان نجهّز أول وظيفة.',
-      dup: 'إنت كنت مسجّل قبل كده، وده اللينك بتاعك تاني.',
+      dup: 'إنت مسجّل في wantd قبل كده، فمعملناش حساب جديد. ده لينك الدعوة بتاعك.',
+      dupEmailed: 'وبعتنالك على الإيميل لينك خاص تشوف منه مين سجّل.',
       status0: 'شارك اللينك بتاعك عشان تبدأ.',
       statusN: function (n, left) { return n + ' من ٥ سجّلوا. فاضل ' + left + ' وتفتح Pro.'; },
       statusDone: 'Pro اتفتح! ٣ شهور ببلاش من يوم الإطلاق.',
@@ -294,7 +312,7 @@
   function set(key, val) { try { if (val == null) localStorage.removeItem(key); else localStorage.setItem(key, val); } catch (e) {} }
   function sget(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
   function sset(key, val) { try { sessionStorage.setItem(key, val); } catch (e) {} }
-  function getMe() { try { var m = JSON.parse(get('wantd-me') || 'null'); return m && m.token ? m : null; } catch (e) { return null; } }
+  function getMe() { try { var m = JSON.parse(get('wantd-me') || 'null'); return m && (m.token || m.code) ? m : null; } catch (e) { return null; } }
   function saveMe(m) { set('wantd-me', m ? JSON.stringify(m) : null); }
   function uuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -588,13 +606,12 @@
     try {
       var res = await submitSignup(fd);
       var state = {
-        type: hire ? 'employer' : 'candidate',
-        code: res.code, token: res.token, count: res.count || 0, duplicate: !!res.duplicate,
-        first: name.split(/\s+/)[0], company: company, email: email, referrals: []
+        type: res.type || (hire ? 'employer' : 'candidate'),
+        code: res.code, token: res.token || null, count: res.count || 0, duplicate: !!res.duplicate, emailed: !!res.emailed,
+        first: name.split(/\s+/)[0], company: company, email: res.duplicate ? '' : email, referrals: []
       };
-      if (res.token) saveMe(state);
+      if (res.code) saveMe(state);
       showDone(state);
-      if (res.duplicate) refreshProgress();
     } catch (e) {
       if (window.console) console.error(e);
       var map = { config: m.errConfig, name: m.errName, company: m.errCompany, phone: m.errPhone, email: hire ? m.errWorkEmail : m.errEmail, salary: m.errSalary };
@@ -660,10 +677,10 @@
     var m = MSG[lang];
     var s = doneState;
     var hire = s.type === 'employer';
-    var title = s.returning ? m.doneBack(hire ? s.company : s.first) : (hire ? m.doneHire(s.company) : m.doneWork(s.first));
+    var title = s.returning || s.duplicate ? m.doneBack(hire ? s.company : s.first) : (hire ? m.doneHire(s.company) : m.doneWork(s.first));
     $('.done-title', card).textContent = title;
 
-    var text = s.duplicate ? m.dup : (s.email ? m.emailed(s.email) + ' ' : '') + (hire ? m.doneTextHire : m.doneTextWork);
+    var text = s.duplicate ? m.dup + (s.emailed ? ' ' + m.dupEmailed : '') : (s.email ? m.emailed(s.email) + ' ' : '') + (hire ? m.doneTextHire : m.doneTextWork);
     $('.done-text', card).textContent = text;
     $('.done-text', card).hidden = !!s.returning;
     $('.save-hint', card).hidden = !!s.returning;
@@ -790,7 +807,7 @@
         if (en.isIntersecting && !seen[id]) { seen[id] = true; A.track('section_view', { id: id }); }
       });
     }, { threshold: 0.35 });
-    ['pro', 'how', 'faq'].forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+    ['pro', 'how', 'guide', 'faq'].forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
   }
   var depths = [25, 50, 75, 100], hit = {};
   window.addEventListener('scroll', function () {

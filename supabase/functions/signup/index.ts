@@ -145,6 +145,10 @@ async function signup(req: Request) {
   if (!PHONE_RE.test(phone)) return json({ error: 'phone' }, 400);
   if (!EMAIL_RE.test(email)) return json({ error: 'email' }, 400);
 
+  // One person, one account: same phone or same email (on either tab) → send them to their existing invite link.
+  const existing = await findExisting(phone, email);
+  if (existing) return await alreadyJoined(existing, lang);
+
   // Referrer must exist to count.
   let referredBy: string | null = null;
   const ref = f('ref', 20).toUpperCase();
@@ -187,13 +191,11 @@ async function signup(req: Request) {
       .insert({ ...row, ref_code: newCode(), me_token: newToken() })
       .select('id, ref_code, me_token').single();
     if (!error) { saved = data; break; }
-    if (error.code === '23505' && error.message.includes('signups_type_phone_key')) {
-      // Already signed up: hand back their existing link and progress, no new email.
-      const { data: existing } = await db.from('signups').select('ref_code, me_token')
-        .eq('type', type).eq('phone', phone).maybeSingle();
-      if (!existing) throw error;
-      const count = await referralCount(existing.ref_code);
-      return json({ ok: true, duplicate: true, code: existing.ref_code, token: existing.me_token, count, goal: GOAL });
+    if (error.code === '23505' && /phone|email/.test(error.message)) {
+      // Lost a race with an identical submit: treat it as already joined.
+      const again = await findExisting(phone, email);
+      if (!again) throw error;
+      return await alreadyJoined(again, lang);
     }
     if (error.code === '23505') continue; // ref_code / me_token collision
     throw error;
@@ -214,6 +216,32 @@ async function signup(req: Request) {
   await Promise.allSettled(jobs);
 
   return json({ ok: true, code: saved.ref_code, token: saved.me_token, count: 0, goal: GOAL });
+}
+
+type Existing = { id: string; type: string; name: string; company: string | null; email: string | null; ref_code: string; me_token: string; last_resend_at: string | null };
+
+async function findExisting(phone: string, email: string): Promise<Existing | null> {
+  const cols = 'id, type, name, company, email, ref_code, me_token, last_resend_at';
+  // Two plain lookups (no filter-string building, so user input can't change the query).
+  const byPhone = await db.from('signups').select(cols).eq('phone', phone).order('created_at').limit(1);
+  if (byPhone.data?.length) return byPhone.data[0] as Existing;
+  const byEmail = await db.from('signups').select(cols).eq('email', email).order('created_at').limit(1);
+  return (byEmail.data?.[0] as Existing) ?? null;
+}
+
+// Someone signs up again with a phone/email we already have. Show their public invite link and progress,
+// but NOT the private "who joined" token: that goes to the email on file, so a stranger who types
+// someone else's number can't see their details.
+async function alreadyJoined(e: Existing, lang: 'en' | 'ar') {
+  const count = await referralCount(e.ref_code);
+  let emailed = false;
+  const recent = e.last_resend_at && Date.now() - new Date(e.last_resend_at).getTime() < 10 * 60 * 1000;
+  if (e.email && !recent) {
+    emailed = await sendEmail(e.email, linkEmail({ lang, type: e.type, name: e.name, company: e.company, code: e.ref_code, token: e.me_token, count }));
+    if (emailed) await db.from('signups').update({ last_resend_at: new Date().toISOString() }).eq('id', e.id);
+  }
+  // `emailed` is only true when an email really went out (false if email isn't configured).
+  return json({ ok: true, duplicate: true, type: e.type, code: e.ref_code, token: null, count, goal: GOAL, emailed });
 }
 
 async function notifyReferrer(code: string) {
@@ -366,14 +394,15 @@ async function track(req: Request) {
 type Mail = { subject: string; html: string; text: string };
 type Ctx = { lang: 'en' | 'ar'; type: string; name: string; company?: string | null; code: string; token: string; count: number };
 
-async function sendEmail(to: string, mail: Mail) {
-  if (!RESEND_API_KEY) { console.warn('RESEND_API_KEY not set; skipped email to', to); return; }
+async function sendEmail(to: string, mail: Mail): Promise<boolean> {
+  if (!RESEND_API_KEY) { console.warn('RESEND_API_KEY not set; skipped email to', to); return false; }
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject: mail.subject, html: mail.html, text: mail.text }),
   });
-  if (!res.ok) console.error('resend', res.status, await res.text());
+  if (!res.ok) { console.error('resend', res.status, await res.text()); return false; }
+  return true;
 }
 
 const T = {
