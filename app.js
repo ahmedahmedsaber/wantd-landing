@@ -696,8 +696,8 @@
     $('.done-title', card).textContent = title;
 
     var text = s.duplicate ? m.dup + (s.emailed ? ' ' + m.dupEmailed + ' ' + m.checkSpam : '') : (s.email ? m.emailed(s.email) + ' ' + m.checkSpam + ' ' : '') + (hire ? m.doneTextHire : m.doneTextWork);
-    $('.done-text', card).textContent = text;
-    $('.done-text', card).hidden = !!s.returning;
+    $('.done-view .done-text', card).textContent = text;
+    $('.done-view .done-text', card).hidden = !!s.returning;
     $('.save-hint', card).hidden = !!s.returning;
 
     var link = s.code ? inviteLink(s.code) : linkBase;
