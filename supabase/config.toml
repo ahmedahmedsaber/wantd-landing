@@ -1,0 +1,4 @@
+# Settings for `supabase functions deploy` (CLI). In the dashboard, turn off
+# "Enforce JWT verification" for the signup function instead.
+[functions.signup]
+verify_jwt = false

@@ -1,63 +1,81 @@
 # wantd landing page
 
-A static, two-sided early-access page (candidates + companies), English/Arabic, that saves sign-ups to a Supabase database. No build step: it's plain HTML/CSS/JS.
+Early-access page for wantd, in English and Arabic. One form with two tabs, **I'm hiring** and **I want to work**, and the whole page follows the selected tab. Everyone who signs up gets a personal invite link. When 5 people join through it, they unlock **3 months of wantd Pro free**. Sign-ups, CVs and referrals are stored in Supabase, and branded emails are sent with Resend.
 
 ```
-index.html     page + English copy
-styles.css     brand styles (RTL-aware)
-app.js         Arabic copy, language toggle, validation, saving to Supabase
-config.js      your Supabase URL + public key  ← the only file you must edit
-supabase.sql   creates the sign-ups table and locks it down
-assets/        favicon + share image
+index.html                         page + English copy
+styles.css                         brand styles, Pro look (RTL-aware)
+app.js                             Arabic copy, tabs, validation, invite link + progress
+config.js                          Supabase URL + publishable key
+supabase.sql                       table, referral counting, CV bucket, security
+supabase/functions/signup/index.ts the server: saves sign-ups, CVs, sends emails
+assets/                            favicon, share image, email logo
 ```
 
-## 1. Set up the database (≈5 min, free)
+## How it works
 
-1. Create a project at https://supabase.com (pick the **Frankfurt / eu-central** region, the closest to Egypt).
-2. Open **SQL Editor → New query**, paste everything from `supabase.sql`, and click **Run**.
-3. Open **Project Settings → API** (or **API Keys**) and copy:
-   - the **Project URL**
-   - the **anon** / **publishable** key (NOT the `service_role` / secret key)
-4. Paste both into `config.js`.
+```
+form ──POST──▶ Edge Function "signup" ──▶ signups table (+ CV to private "cvs" bucket)
+                      │                         
+                      ├──▶ Resend: welcome email with invite link + Pro progress
+                      └──▶ Resend: referrer gets "3 of 5 joined" / "Pro unlocked" email
+page  ──GET ?code=──▶ Edge Function ──▶ { count, goal, unlocked }   (live progress)
+```
 
-The public key is safe to ship in the page. The table's security rules let visitors **add** a sign-up and nothing else: they can't read, edit or delete anyone's data.
+- Invite links look like `https://yourdomain.com/?ref=K7QX2MP`. Visiting one shows "A friend invited you" on the form.
+- The emails include a "Track your progress" link (`/?me=K7QX2MP`) that opens the progress view on any device.
+- A referral counts once per person (by phone number), and Pro unlocks at 5.
+- The public key can't touch the table directly. All reads and writes go through the function.
 
-## 2. See your sign-ups
+## 1. Database (Supabase → SQL Editor)
+
+Paste all of `supabase.sql` and **Run**. It's safe to re-run, and it upgrades the existing table without losing sign-ups.
+
+## 2. Emails (Resend)
+
+1. Sign up at https://resend.com → **Domains → Add domain** → your domain. Add the DNS records it shows at your registrar and wait for **Verified**.
+   Until it's verified, Resend can only send to your own Resend login email, from `onboarding@resend.dev`.
+2. **API Keys → Create** → copy the `re_…` key.
+
+## 3. The signup function (Supabase dashboard)
+
+1. **Edge Functions → Deploy a new function → Via Editor**.
+2. Name it exactly `signup`, paste all of `supabase/functions/signup/index.ts`, and click **Deploy**.
+3. Open the function → **Details / Settings** → turn **OFF "Enforce JWT verification"** (visitors aren't logged in) → Save.
+4. **Edge Functions → Secrets** → add:
+
+   | Name | Value |
+   |---|---|
+   | `RESEND_API_KEY` | `re_…` |
+   | `EMAIL_FROM` | `wantd <hello@yourdomain.com>` (a verified Resend domain) |
+   | `SITE_URL` | `https://yourdomain.com` (or the Railway URL until the domain is ready) |
+
+`SITE_URL` is used for the invite links and the logo in emails, so set it to the live address.
+
+(CLI alternative: `supabase functions deploy signup --project-ref kbdvwmitedbxyijqyzxi`. `supabase/config.toml` already turns JWT verification off.)
+
+## 4. See sign-ups
 
 Supabase → **Table Editor**:
-- `signups`: everything
-- `candidate_signups` / `employer_signups`: tidy views, newest first
+- `candidate_signups` / `employer_signups`: tidy views, newest first, with each person's `referrals` count and `pro_unlocked_at`
+- `referral_leaderboard`: who's bringing in the most people
+- CVs: **Storage → cvs → {ref_code}/…** (private). The path is in the `cv_path` column.
 
-Use **Export → CSV** to pull them into Google Sheets. Each row also records `lang` and the `utm_source` / `utm_campaign` from the link the person came in on.
+Use **Export → CSV** to pull any of these into Google Sheets.
 
-## 3. Put it online (Railway)
+## 5. Hosting (Railway)
 
-The repo includes a `Dockerfile` + `Caddyfile`: Railway builds a tiny Caddy web server that serves the page on Railway's `$PORT`.
+Railway builds the `Dockerfile` (a small Caddy web server) on every push to `main`. Add your domain under **Settings → Networking → Custom Domain**, then add the CNAME/TXT records it shows at your registrar.
 
-1. Railway → **New Project → Deploy from GitHub repo** → pick this repo. It detects the Dockerfile automatically; no settings needed.
-2. When it's deployed: service → **Settings → Networking → Generate Domain** to get a test URL. Check the page loads.
-3. **Custom domain:** same screen → **+ Custom Domain** → enter your domain (e.g. `wantd.app`, and/or `www.wantd.app`). Railway shows a DNS record:
-   - for `www`: a **CNAME** pointing to the `…up.railway.app` target it gives you
-   - for the bare domain: a **CNAME/ALIAS** at the root (supported by Cloudflare, Namecheap "ALIAS", etc.). If your registrar can't do that, use `www` and forward the bare domain to it.
-   - also add the **TXT** verification record if Railway shows one.
-   Add the records at your domain registrar. HTTPS is issued automatically once DNS resolves (minutes to a couple of hours).
+After the domain is live, set `og:image` in `index.html` to the full URL (`https://yourdomain.com/assets/og.png`) so WhatsApp and Instagram previews show the logo.
 
-Every `git push` to `main` redeploys automatically.
-
-To run the production server locally: `docker build -t wantd . && docker run -p 8080:8080 wantd`.
-
-After it's live, change `og:image` in `index.html` to the full URL (e.g. `https://wantd.app/assets/og.png`) so link previews on WhatsApp and Instagram show the logo.
-
-## Tracking Instagram
-
-Add UTM tags to every link you post, e.g.
+## Links for Instagram
 
 ```
 https://yourdomain.com/?utm_source=instagram&utm_campaign=claw_machine
-https://yourdomain.com/?lang=ar&utm_source=instagram&utm_campaign=funnel_employers
+https://yourdomain.com/?for=hire&utm_source=instagram&utm_campaign=funnel   ← opens on "I'm hiring"
+https://yourdomain.com/?lang=ar                                             ← opens in Arabic
 ```
-
-`?lang=ar` opens the page in Arabic. Without it, the page follows the visitor's phone language and remembers their choice.
 
 ## Test locally
 
@@ -65,11 +83,12 @@ https://yourdomain.com/?lang=ar&utm_source=instagram&utm_campaign=funnel_employe
 cd "Landing Page"
 python3 -m http.server 8000
 ```
-Open http://localhost:8000. Until `config.js` is filled in, submitting a form shows "Sign-ups aren't connected yet". That's expected.
+
+Open http://localhost:8000. Sign-ups go to the real Supabase function, so delete any test rows afterwards.
 
 ## Notes
 
-- Phone numbers must be Egyptian mobiles (`010/011/012/015` + 8 digits). `+20…`, spaces and Arabic digits are cleaned up automatically. The database enforces the same rule.
-- Each phone number can sign up once per side. A repeat sign-up just shows the success screen again.
+- Phone numbers must be Egyptian mobiles (`010/011/012/015` + 8 digits). `+20…`, spaces and Arabic digits are cleaned up automatically.
+- Each phone number signs up once per tab. Signing up again shows the same invite link and doesn't send another email.
+- CVs: PDF or Word, up to 5 MB, optional. They're checked in the browser and again on the server.
 - A hidden "honeypot" field quietly drops most spam bots.
-- To use a different database later, replace the `submitSignup()` function in `app.js`. Nothing else needs to change.

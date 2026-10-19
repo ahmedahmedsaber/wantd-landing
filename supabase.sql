@@ -1,6 +1,8 @@
 -- wantd early-access sign-ups
--- Run this once in Supabase → SQL Editor → New query.
+-- Run in Supabase → SQL Editor → New query. Safe to re-run: it upgrades an
+-- existing table in place and never deletes sign-ups.
 
+-- 1. Table -----------------------------------------------------------------
 create table if not exists public.signups (
   id            uuid primary key default gen_random_uuid(),
   created_at    timestamptz not null default now(),
@@ -25,29 +27,77 @@ create table if not exists public.signups (
   referrer      text check (char_length(referrer) <= 500)
 );
 
--- One sign-up per phone number per side.
+-- v2: referrals, CVs, Pro
+alter table public.signups add column if not exists ref_code        text;
+alter table public.signups add column if not exists referred_by     text;
+alter table public.signups add column if not exists cv_path         text;
+alter table public.signups add column if not exists pro_unlocked_at timestamptz;
+
+update public.signups
+   set ref_code = upper(substr(md5(random()::text || id::text), 1, 7))
+ where ref_code is null;
+alter table public.signups alter column ref_code set not null;
+
 create unique index if not exists signups_type_phone_key on public.signups (type, phone);
+create unique index if not exists signups_ref_code_key   on public.signups (ref_code);
+create index        if not exists signups_referred_by_idx on public.signups (referred_by);
 
--- Lock it down: the public page may only add rows, never read, change or delete them.
+-- 2. Security ----------------------------------------------------------------
+-- Sign-ups now go through the `signup` Edge Function (which uses the service
+-- role). The public key gets no direct access to the table at all.
 alter table public.signups enable row level security;
-
-revoke all on public.signups from anon, authenticated;
-grant insert on public.signups to anon;
-
 drop policy if exists "Public can sign up" on public.signups;
-create policy "Public can sign up"
-  on public.signups
-  for insert
-  to anon
-  with check (true);
+revoke all on public.signups from anon, authenticated;
 
--- Handy views for you (visible in the Table Editor / SQL editor only, not to the public).
-create or replace view public.candidate_signups with (security_invoker = true) as
-  select created_at, name, phone, email, city, role, employed, lang, utm_source, utm_campaign
-  from public.signups where type = 'candidate' order by created_at desc;
+-- 3. Referral counting --------------------------------------------------------
+-- Counts distinct people (by phone) who joined with a code.
+create or replace function public.referral_count(p_code text)
+returns integer
+language sql stable security definer
+set search_path = public
+as $$
+  select count(distinct phone)::int from public.signups where referred_by = p_code;
+$$;
+revoke all on function public.referral_count(text) from public, anon, authenticated;
+grant execute on function public.referral_count(text) to service_role;
 
-create or replace view public.employer_signups with (security_invoker = true) as
-  select created_at, company, name, email, phone, city, company_size, hiring_for, volume, lang, utm_source, utm_campaign
-  from public.signups where type = 'employer' order by created_at desc;
+-- 4. CV storage (private bucket, 5 MB, PDF/Word) -------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('cvs', 'cvs', false, 5242880, array[
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+])
+on conflict (id) do update
+  set public = false,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
 
-revoke all on public.candidate_signups, public.employer_signups from anon, authenticated;
+-- 5. Views for you (Table Editor only; never exposed to the public) -------------
+drop view if exists public.candidate_signups;
+drop view if exists public.employer_signups;
+drop view if exists public.referral_leaderboard;
+
+create view public.candidate_signups with (security_invoker = true) as
+  select s.created_at, s.name, s.phone, s.email, s.city, s.role, s.employed,
+         s.cv_path, s.ref_code,
+         (select count(distinct r.phone) from public.signups r where r.referred_by = s.ref_code) as referrals,
+         s.pro_unlocked_at, s.referred_by, s.lang, s.utm_source, s.utm_campaign
+  from public.signups s where s.type = 'candidate' order by s.created_at desc;
+
+create view public.employer_signups with (security_invoker = true) as
+  select s.created_at, s.company, s.name, s.email, s.phone, s.city, s.company_size, s.hiring_for, s.volume,
+         s.ref_code,
+         (select count(distinct r.phone) from public.signups r where r.referred_by = s.ref_code) as referrals,
+         s.pro_unlocked_at, s.referred_by, s.lang, s.utm_source, s.utm_campaign
+  from public.signups s where s.type = 'employer' order by s.created_at desc;
+
+create view public.referral_leaderboard with (security_invoker = true) as
+  select s.ref_code, s.type, coalesce(s.company, s.name) as who, s.email,
+         count(distinct r.phone) as referrals, s.pro_unlocked_at
+  from public.signups s
+  join public.signups r on r.referred_by = s.ref_code
+  group by s.ref_code, s.type, s.company, s.name, s.email, s.pro_unlocked_at
+  order by referrals desc;
+
+revoke all on public.candidate_signups, public.employer_signups, public.referral_leaderboard from anon, authenticated;
