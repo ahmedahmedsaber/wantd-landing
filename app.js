@@ -19,7 +19,8 @@
     'look.title': 'هات لينك الدعوة بتاعك',
     'look.text': 'اكتب الإيميل اللي سجّلت بيه، وهنبعتلك لينك الدعوة بتاعك وتشوف مين سجّل بيه.',
     'look.submit': 'ابعتلي اللينك',
-    'look.sent': 'شوف الإيميل بتاعك. لو الإيميل ده في القائمة، لينك الدعوة في الطريق.',
+    'look.sent': 'شوف الإيميل بتاعك. لو الإيميل ده في القائمة، لينك الدعوة في الطريق. مش لاقيه؟ بص في All Mail والـ Spam.',
+    'done.ig': 'تابع <b dir="ltr">@wantd.eg</b> عشان أخبار الإطلاق',
     'look.back': '→ ارجع للتسجيل',
     'done.joined': 'سجّلوا من اللينك بتاعك',
     'done.code': 'الكود',
@@ -255,6 +256,7 @@
       doneTextHire: "We'll message you on WhatsApp before launch to set up your first role.",
       dup: "You've already joined wantd, so we didn't create a new account. Here's your invite link.",
       dupEmailed: 'We also emailed you a private link to see who joined.',
+      checkSpam: "Don't see it? Check your All Mail and Spam folders.",
       status0: 'Share your link to get started.',
       statusN: function (n, left) { return n + ' of 5 joined. ' + left + ' more to unlock Pro.'; },
       statusDone: 'Pro unlocked! 3 months free from launch day.',
@@ -295,6 +297,7 @@
       doneTextHire: 'هنكلمك على واتساب قبل الإطلاق عشان نجهّز أول وظيفة.',
       dup: 'إنت مسجّل في wantd قبل كده، فمعملناش حساب جديد. ده لينك الدعوة بتاعك.',
       dupEmailed: 'وبعتنالك على الإيميل لينك خاص تشوف منه مين سجّل.',
+      checkSpam: 'مش لاقيه؟ بص في All Mail والـ Spam.',
       status0: 'شارك اللينك بتاعك عشان تبدأ.',
       statusN: function (n, left) { return n + ' من ٥ سجّلوا. فاضل ' + left + ' وتفتح Pro.'; },
       statusDone: 'Pro اتفتح! ٣ شهور ببلاش من يوم الإطلاق.',
@@ -692,7 +695,7 @@
     var title = s.returning || s.duplicate ? m.doneBack(hire ? s.company : s.first) : (hire ? m.doneHire(s.company) : m.doneWork(s.first));
     $('.done-title', card).textContent = title;
 
-    var text = s.duplicate ? m.dup + (s.emailed ? ' ' + m.dupEmailed : '') : (s.email ? m.emailed(s.email) + ' ' : '') + (hire ? m.doneTextHire : m.doneTextWork);
+    var text = s.duplicate ? m.dup + (s.emailed ? ' ' + m.dupEmailed + ' ' + m.checkSpam : '') : (s.email ? m.emailed(s.email) + ' ' + m.checkSpam + ' ' : '') + (hire ? m.doneTextHire : m.doneTextWork);
     $('.done-text', card).textContent = text;
     $('.done-text', card).hidden = !!s.returning;
     $('.save-hint', card).hidden = !!s.returning;

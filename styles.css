@@ -237,6 +237,10 @@ input:focus, select:focus { outline: none; border-color: var(--pink); box-shadow
 .done-title { font-size: 28px; font-weight: 900; line-height: 1.15; }
 .done-title:focus { outline: none; }
 .done-text { color: var(--muted); }
+.ig-follow { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; color: var(--muted); font-size: 14px; text-decoration: none; }
+.ig-follow b { color: var(--fg); }
+.ig-follow:hover, .foot-ig:hover { color: var(--fg); }
+.foot-ig { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); text-decoration: none; }
 
 .pro-progress {
   position: relative; isolation: isolate;
