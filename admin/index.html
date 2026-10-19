@@ -10,12 +10,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Manrope:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="admin.css">
 <script src="../config.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/globe.gl@2.34.4/dist/globe.gl.min.js" defer></script>
 <script src="admin.js" defer></script>
 </head>
 <body>
@@ -111,8 +110,8 @@
         </table></div>
       </div>
       <div class="panel">
-        <div class="panel-head"><h2>Live map</h2></div>
-        <div class="map small-map" id="live-map"></div>
+        <div class="panel-head"><h2>Live globe</h2><span class="muted small">drag to spin · scroll to zoom</span></div>
+        <div class="globe small-globe" id="live-map"></div>
       </div>
     </div>
     <div class="panel">
@@ -126,20 +125,25 @@
     <div class="panel map-panel">
       <div class="panel-head">
         <h2>Where visitors are</h2>
+        <div class="fly">
+          <button class="btn ghost" type="button" data-fly="20,15,2.4">World</button>
+          <button class="btn ghost" type="button" data-fly="26.8,30.8,1.1">Egypt</button>
+          <button class="btn ghost" type="button" data-fly="30.04,31.24,0.3">Cairo</button>
+        </div>
         <div class="map-toggles">
-          <label><input type="checkbox" id="layer-visitors" checked> <i class="dot" style="background:var(--c-visitors)"></i>Visitors</label>
+          <label><input type="checkbox" id="layer-visitors" checked> <i class="dot" style="background:var(--c-visitors)"></i>Visitors (column height)</label>
           <label><input type="checkbox" id="layer-signups" checked> <i class="dot ring" style="border-color:var(--c-work)"></i>Sign-ups</label>
           <label><input type="checkbox" id="layer-live" checked> <i class="dot" style="background:var(--ok)"></i>Live</label>
         </div>
       </div>
       <div class="map-layout">
-        <div class="map big-map" id="map"></div>
+        <div class="globe big-globe" id="map"></div>
         <div class="map-side">
           <h3>Areas</h3>
           <div class="table-wrap"><table class="table compact" id="geo-table"><thead><tr><th>Area</th><th class="num">Visitors</th><th class="num">Sign-ups</th></tr></thead><tbody></tbody></table></div>
         </div>
       </div>
-      <p class="muted small">Location is approximate (city level) and comes from the visitor's network, not GPS.</p>
+      <p class="muted small">Drag to spin, scroll or pinch to zoom, click a column or an area to fly there. Location is approximate (city level) and comes from the visitor's network, not GPS.</p>
     </div>
   </section>
 

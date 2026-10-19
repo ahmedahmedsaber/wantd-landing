@@ -381,6 +381,11 @@ const T = {
     introWork: "You're on the wantd early list. We'll message you on WhatsApp the day we open in Greater Cairo.",
     introHire: "Your company is on the wantd early list. We'll reach out on WhatsApp before launch to set up your first role.",
     proTitle: 'Unlock wantd Pro, free for 3 months',
+    proTitleWork: 'Unlock 3 months of wantd Pro, free (worth 237 EGP)',
+    worthWork: 'Pro is 79 EGP a month. With 5 friends you pay 0 EGP for 3 months.',
+    tipWork: 'Fastest way to 5: drop your link in your uni or class WhatsApp group.',
+    tipHire: 'Fastest way to 5: share it with HR friends and founders you know.',
+    proMonthsWork: '3 months free · worth 237 EGP',
     proTextWork: 'When 5 friends join with your link you get 3 months of Pro: shown first on every shortlist, see which companies viewed you, salary insights for your role, a free weekly Boost and a verified Pro badge.',
     proTextHire: 'When 5 companies or job seekers join with your link, your company gets 3 months of Pro: featured job posts, Open to Offers access, pre-screened shortlists, salary benchmarks and a dedicated hiring partner.',
     progress: '{n} of 5 joined',
@@ -413,6 +418,11 @@ const T = {
     introWork: 'إنت في القائمة المبكرة لـ wantd. هنبعتلك على واتساب يوم ما نفتح في القاهرة الكبرى.',
     introHire: 'شركتك في القائمة المبكرة لـ wantd. هنكلمك على واتساب قبل الإطلاق عشان نجهّز أول وظيفة.',
     proTitle: 'افتح wantd Pro ببلاش لمدة ٣ شهور',
+    proTitleWork: 'افتح ٣ شهور wantd Pro ببلاش (قيمتهم ٢٣٧ جنيه)',
+    worthWork: 'Pro بـ٧٩ جنيه في الشهر. لما ٥ من صحابك يسجّلوا، هتدفع ٠ جنيه لمدة ٣ شهور.',
+    tipWork: 'أسرع طريقة للـ٥: ابعت اللينك في جروب الجامعة أو الدفعة على واتساب.',
+    tipHire: 'أسرع طريقة للـ٥: ابعته لصحابك في الـHR وأصحاب الشركات اللي تعرفهم.',
+    proMonthsWork: '٣ شهور ببلاش · قيمتهم ٢٣٧ جنيه',
     proTextWork: 'لما ٥ من صحابك يسجّلوا من اللينك بتاعك، هتاخد Pro لمدة ٣ شهور: تظهر الأول في كل قائمة، تعرف مين من الشركات شاف بروفايلك، معلومات المرتبات في مجالك، Boost ببلاش كل أسبوع، وشارة Pro موثّقة.',
     proTextHire: 'لما ٥ شركات أو باحثين عن شغل يسجّلوا من اللينك بتاعك، شركتك هتاخد Pro لمدة ٣ شهور: إعلانات وظايف مميزة، وصول لـ Open to Offers، قوايم مرشحين متفرزة، مؤشرات مرتبات، ومسؤول توظيف مخصص ليكم.',
     progress: '{n} من ٥ سجّلوا',
@@ -518,6 +528,9 @@ function button(href: string, label: string) {
   return `<a href="${href}" style="display:inline-block;padding:15px 26px;border-radius:14px;background:#F107A3;background-image:${GRAD};color:#FFFFFF;font:800 16px Arial,sans-serif;text-decoration:none;">${label}</a>`;
 }
 
+const proTitleFor = (c: Ctx) => (c.type === 'employer' ? T[c.lang].proTitle : T[c.lang].proTitleWork);
+const proTextFor = (c: Ctx) => (c.type === 'employer' ? T[c.lang].proTextHire : T[c.lang].proTextWork + ' ' + T[c.lang].worthWork);
+
 function proBlock(c: Ctx, title: string, text: string) {
   const t = T[c.lang];
   return `
@@ -546,6 +559,7 @@ function shareBlock(c: Ctx) {
   <tr><td dir="ltr" style="padding:14px 16px;font:600 15px 'Courier New',monospace;color:#FFFFFF;word-break:break-all;"><a href="${l.invite}" style="color:#FFFFFF;text-decoration:none;">${l.invite.replace(/^https?:\/\//, '')}</a></td></tr>
 </table>
 <p style="margin:10px 0 0;font-size:13px;color:#7C7C85;">${t.yourCode}: <b dir="ltr" style="color:#FFFFFF;font-family:'Courier New',monospace;letter-spacing:2px;">${c.code}</b></p>
+<p style="margin:16px 0 0;padding:12px 14px;border-radius:12px;background:#17171A;border:1px solid #2A2A2E;font-size:14px;line-height:1.5;color:#FFFFFF;">✦ ${c.type === 'employer' ? t.tipHire : t.tipWork}</p>
 <div style="margin:20px 0 0;">${button(l.wa, t.shareWa)}</div>
 <p style="margin:18px 0 0;font-size:14px;"><a href="${l.track}" style="color:#F107A3;font-weight:700;">${t.track} →</a></p>`;
 }
@@ -557,12 +571,12 @@ function welcomeEmail(c: Ctx): Mail {
   const hello = hire ? fill(t.helloHire, { company: esc(c.company ?? '') }) : fill(t.helloWork, { name: esc(first) });
   const subject = hire ? fill(t.welcomeHireSubject, { company: c.company ?? '' }) : t.welcomeWorkSubject;
   const inner = h1(hello, headFont(c.lang)) + para(hire ? t.introHire : t.introWork) +
-    proBlock(c, t.proTitle, hire ? t.proTextHire : t.proTextWork);
+    proBlock(c, proTitleFor(c), proTextFor(c));
   const l = links(c);
   const text = [
     hire ? fill(t.helloHire, { company: c.company ?? '' }) : fill(t.helloWork, { name: first }),
     hire ? t.introHire : t.introWork, '',
-    t.proTitle, hire ? t.proTextHire : t.proTextWork, '',
+    proTitleFor(c), proTextFor(c), '', hire ? t.tipHire : t.tipWork, '',
     `${t.yourLink}: ${l.invite}`, `${t.yourCode}: ${c.code}`, `${t.track}: ${l.track}`,
   ].join('\n');
   return { subject, html: shell(c.lang, t.pre, inner), text };
@@ -571,7 +585,7 @@ function welcomeEmail(c: Ctx): Mail {
 function linkEmail(c: Ctx): Mail {
   const t = T[c.lang];
   const inner = h1(t.linkHello, headFont(c.lang)) + para(t.linkText) +
-    proBlock(c, t.proTitle, c.type === 'employer' ? t.proTextHire : t.proTextWork);
+    proBlock(c, proTitleFor(c), proTextFor(c));
   const l = links(c);
   return {
     subject: t.linkSubject,
@@ -585,7 +599,7 @@ function progressEmail(c: Ctx): Mail {
   const left = GOAL - c.count;
   const hello = fill(t.progressHello, { n: c.count, left });
   const body = fill(t.progressText, { left });
-  const inner = h1(hello, headFont(c.lang)) + para(body) + proBlock(c, t.proTitle, c.type === 'employer' ? t.proTextHire : t.proTextWork);
+  const inner = h1(hello, headFont(c.lang)) + para(body) + proBlock(c, proTitleFor(c), proTextFor(c));
   const l = links(c);
   return {
     subject: fill(t.progressSubject, { n: c.count }),
@@ -604,7 +618,7 @@ function unlockEmail(c: Ctx): Mail {
   <tr><td align="center" style="padding:34px 20px;">
     ${proChip()}
     <div dir="ltr" style="margin:18px 0 4px;font:900 44px/1 'Archivo','Arial Black',Arial,sans-serif;color:#FFFFFF;letter-spacing:-1px;">wantd <span style="color:#F107A3;">Pro</span></div>
-    <div style="font:700 15px Arial,sans-serif;color:#A6A6AE;letter-spacing:1px;">${t.proMonths}</div>
+    <div style="font:700 15px Arial,sans-serif;color:#A6A6AE;letter-spacing:1px;">${c.type === 'employer' ? t.proMonths : t.proMonthsWork}</div>
   </td></tr>
   </table>
 </td></tr>

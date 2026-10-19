@@ -460,3 +460,37 @@ html[lang="ar"] .final h2 { line-height: 1.25; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- Price anchor (what Pro is worth) ---------- */
+s.was, .price-box s, .pc-was s { text-decoration-thickness: 2px; text-decoration-color: rgba(255, 107, 122, .85); }
+.pro-teaser s.was { color: var(--dim); font-weight: 700; margin-inline-start: 2px; }
+.price-box {
+  width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 10px;
+  padding: 18px 20px; border-radius: 18px; background: rgba(255, 255, 255, .03); border: 1px solid var(--line);
+}
+.price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 15px; }
+.price-row b { color: var(--fg); font-family: var(--display); font-weight: 800; }
+.price-row s { color: var(--dim); font-weight: 700; }
+.price-row.total { padding-top: 10px; border-top: 1px dashed var(--line-hover); color: var(--fg); font-weight: 700; }
+.price-row.total b { font-size: 26px; font-weight: 900; line-height: 1; }
+.price-note { font-size: 12.5px; color: var(--dim); }
+.pc-was { font-size: 14px; font-weight: 800; color: #fff; margin-top: 6px; }
+.pc-was s { color: rgba(255, 255, 255, .55); margin-inline-end: 6px; }
+.pp-worth { font-size: 13.5px; color: var(--muted); }
+.pp-worth b { color: var(--fg); }
+
+/* ---------- Who to send it to ---------- */
+.suggest { display: flex; flex-direction: column; gap: 8px; }
+.sug-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sug {
+  display: flex; flex-direction: column; gap: 2px; text-decoration: none;
+  padding: 12px 14px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line);
+  transition: border-color .15s ease, background .15s ease;
+}
+.sug:hover { border-color: rgba(241, 7, 163, .55); background: rgba(241, 7, 163, .05); }
+.sug b { font-size: 14.5px; font-weight: 700; }
+.sug small { font-size: 12.5px; color: var(--dim); line-height: 1.4; }
+.sug[data-sug="uni"] { border-color: rgba(241, 7, 163, .45); background: linear-gradient(135deg, rgba(123, 47, 247, .14), rgba(241, 7, 163, .08)); }
+.sug[data-sug="uni"] b::after { content: " ✦"; color: var(--pink); }
+.sug-tip { font-size: 13px; color: var(--muted); }
+@media (max-width: 400px) { .sug-grid { grid-template-columns: 1fr; } }

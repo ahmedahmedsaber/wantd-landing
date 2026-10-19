@@ -67,7 +67,7 @@
 
       <a class="pro-teaser" href="#pro">
         <span class="pro-chip">PRO</span>
-        <span data-for="work" data-i18n="hero.teaserWork">Invite 5 friends, get <b>3 months of Pro free</b></span>
+        <span data-for="work" data-i18n="hero.teaserWork">Invite 5 friends, get <b>3 months of Pro free</b> <s class="was">237 EGP</s></span>
         <span data-for="hire" data-i18n="hero.teaserHire">Invite 5 people, get <b>3 months of Pro free</b> for your company</span>
         <span class="arrow" aria-hidden="true">→</span>
       </a>
@@ -216,6 +216,7 @@
             <b class="pp-title" data-i18n="done.ppTitle">Unlock 3 months of Pro, free</b>
           </div>
           <p class="pp-sub" data-for="work" data-i18n="done.ppSubWork">Get 5 friends to join with your link.</p>
+          <p class="pp-worth" data-for="work" data-i18n="done.worth">Pro is <b>79 EGP/month</b>. You save <b>237 EGP</b>.</p>
           <p class="pp-sub" data-for="hire" data-i18n="done.ppSubHire">Get 5 companies or people to join with your link.</p>
           <ol class="pp-slots" aria-hidden="true">
             <li></li><li></li><li></li><li></li><li></li>
@@ -243,6 +244,24 @@
             <button class="ghost native-share" type="button" hidden data-i18n="done.more">More…</button>
           </div>
         </div>
+        <div class="suggest">
+          <p class="label" data-i18n="sug.title">Who to send it to</p>
+          <div class="sug-grid" data-for="work">
+            <a class="sug" data-sug="uni" target="_blank" rel="noopener"><b data-i18n="sug.uni">Uni &amp; college groups</b><small data-i18n="sug.uniHint">Your batch, faculty and student activity groups</small></a>
+            <a class="sug" data-sug="friends" target="_blank" rel="noopener"><b data-i18n="sug.friends">Friends job hunting</b><small data-i18n="sug.friendsHint">Anyone applying everywhere right now</small></a>
+            <a class="sug" data-sug="coworkers" target="_blank" rel="noopener"><b data-i18n="sug.coworkers">Coworkers</b><small data-i18n="sug.coworkersHint">People quietly open to a better offer</small></a>
+            <a class="sug" data-sug="family" target="_blank" rel="noopener"><b data-i18n="sug.family">Family group</b><small data-i18n="sug.familyHint">Cousins and siblings looking for work</small></a>
+          </div>
+          <div class="sug-grid" data-for="hire">
+            <a class="sug" data-sug="hr" target="_blank" rel="noopener"><b data-i18n="sug.hr">HR &amp; recruiter friends</b><small data-i18n="sug.hrHint">People hiring at other companies</small></a>
+            <a class="sug" data-sug="founders" target="_blank" rel="noopener"><b data-i18n="sug.founders">Founders &amp; business owners</b><small data-i18n="sug.foundersHint">Anyone hiring this year</small></a>
+            <a class="sug" data-sug="seekers" target="_blank" rel="noopener"><b data-i18n="sug.seekers">People looking for work</b><small data-i18n="sug.seekersHint">They join free and count toward your 5</small></a>
+            <a class="sug" data-sug="linkedin" target="_blank" rel="noopener"><b data-i18n="sug.linkedin">LinkedIn</b><small data-i18n="sug.linkedinHint">Post it to your network</small></a>
+          </div>
+          <p class="sug-tip" data-for="work" data-i18n="sug.tipWork">Fastest way to 5: drop your link in your uni or class WhatsApp group.</p>
+          <p class="sug-tip" data-for="hire" data-i18n="sug.tipHire">Fastest way to 5: share it with HR friends and founders you know.</p>
+        </div>
+
         <p class="fine save-hint" data-i18n="done.saveHint">Tip: we emailed you a private "See who joined" link, so you can check your progress from any phone.</p>
         <button class="linkish start-over" type="button" data-i18n="done.reset">Not you? Start over</button>
       </div>
@@ -257,6 +276,13 @@
         <h2 id="pro-title" data-i18n="pro.title">Invite 5 friends.<br><span class="grad-text">Get Pro free for 3 months.</span></h2>
         <p class="lede" data-for="work" data-i18n="pro.ledeWork">Every early member gets a personal invite link. When 5 friends join wantd with it, Pro is yours for 3 months from launch day.</p>
         <p class="lede" data-for="hire" data-i18n="pro.ledeHire">Every early company gets a personal invite link. When 5 companies or job seekers join with it, your company gets Pro for 3 months from launch day.</p>
+
+        <div class="price-box" data-for="work">
+          <div class="price-row"><span data-i18n="price.pro">wantd Pro</span><b data-i18n="price.month">79 EGP / month</b></div>
+          <div class="price-row"><span data-i18n="price.three">3 months of Pro</span><s data-i18n="price.total">237 EGP</s></div>
+          <div class="price-row total"><span data-i18n="price.you">You, with 5 friends</span><b class="grad-text" data-i18n="price.free">0 EGP</b></div>
+          <p class="price-note" data-i18n="price.note">A founding-member reward, only for people on the early list who invite 5 friends.</p>
+        </div>
 
         <ul class="pro-perks" data-for="work">
           <li data-i18n="pro.w1"><b>Shown first</b> on every company's shortlist</li>
@@ -281,7 +307,7 @@
 
         <ol class="pro-steps">
           <li data-i18n="pro.s1">Join the early list</li>
-          <li data-i18n="pro.s2">Share your invite link</li>
+          <li data-i18n="pro.s2">Share your link (uni groups work best)</li>
           <li data-i18n="pro.s3">5 join → Pro unlocks</li>
         </ol>
 
@@ -298,6 +324,7 @@
           <div class="pc-mid">
             <span class="pc-big" data-i18n="pro.cardBig">3 months</span>
             <span class="pc-small" data-i18n="pro.cardSmall">free · founding member</span>
+            <span class="pc-was" data-for="work" data-i18n="pro.cardWas"><s>237 EGP</s> 0 EGP</span>
           </div>
           <div class="pc-bottom">
             <span class="pc-dots"><i></i><i></i><i></i><i></i><i></i></span>
@@ -356,7 +383,7 @@
       <h2 id="faq-title" data-i18n="faq.title">Before you sign up.</h2>
     </div>
     <div class="faq" data-for="work">
-      <details><summary data-i18n="faq.w1q">Is it free?</summary><p data-i18n="faq.w1a">Joining and being matched is free. Pro is optional, and you can get it free for 3 months by inviting 5 friends.</p></details>
+      <details><summary data-i18n="faq.w1q">Is it free?</summary><p data-i18n="faq.w1a">Joining and being matched is free. Pro is optional and costs 79 EGP a month, and you can get 3 months of it free (worth 237 EGP) by inviting 5 friends.</p></details>
       <details><summary data-i18n="faq.w2q">How does the invite reward work?</summary><p data-i18n="faq.w2a">After you join, you get a personal link (we email it to you too). When 5 friends join wantd through it, you unlock 3 months of Pro, starting the day we launch. We'll email you as each friend joins.</p></details>
       <details><summary data-i18n="faq.w7q">How do I see who I invited?</summary><p data-i18n="faq.w7a">Tap "My invites" at the top of this page on the phone you signed up with. On another phone, open the "See who joined" link in your welcome email, or tap "Already joined? Get your invite link" under the form and we'll email it to you again.</p></details>
       <details><summary data-i18n="faq.w3q">What goes in my profile?</summary><p data-i18n="faq.w3a">Your role, area, expected salary, your CV and a 60-second video intro. You'll add your CV and video in the app when we launch.</p></details>

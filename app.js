@@ -42,6 +42,34 @@
     'pro.h8': '<b>مسؤول توظيف مخصص</b> ليكم على واتساب',
     'faq.w7q': 'أشوف مين سجّل من الدعوة بتاعتي إزاي؟',
     'faq.w7a': 'دوس "دعواتي" فوق في الصفحة من نفس الموبايل اللي سجّلت منه. ولو من موبايل تاني، افتح لينك "شوف مين سجّل" في إيميل الترحيب، أو دوس "سجّلت قبل كده؟ هات لينك الدعوة بتاعك" تحت الفورم وهنبعتهولك تاني.',
+    'price.pro': 'wantd Pro',
+    'price.month': '٧٩ جنيه / الشهر',
+    'price.three': '٣ شهور Pro',
+    'price.total': '٢٣٧ جنيه',
+    'price.you': 'ليك، لما ٥ من صحابك يسجّلوا',
+    'price.free': '٠ جنيه',
+    'price.note': 'مكافأة الأعضاء المؤسسين، بس للي في القائمة المبكرة وعزم ٥ من صحابه.',
+    'pro.cardWas': '<s>٢٣٧ جنيه</s> ٠ جنيه',
+    'done.worth': 'Pro بـ<b>٧٩ جنيه في الشهر</b>. هتوفّر <b>٢٣٧ جنيه</b>.',
+    'sug.title': 'تبعته لمين؟',
+    'sug.uni': 'جروبات الجامعة والكلية',
+    'sug.uniHint': 'جروب الدفعة والكلية والأنشطة الطلابية',
+    'sug.friends': 'صحابك اللي بيدوّروا على شغل',
+    'sug.friendsHint': 'أي حد بيقدّم في كل حتة دلوقتي',
+    'sug.coworkers': 'زمايلك في الشغل',
+    'sug.coworkersHint': 'اللي مستنيين عرض أحسن من غير ما يقولوا',
+    'sug.family': 'جروب العيلة',
+    'sug.familyHint': 'ولاد العم والإخوات اللي بيدوّروا على شغل',
+    'sug.hr': 'صحابك في الـHR والتوظيف',
+    'sug.hrHint': 'ناس بتوظّف في شركات تانية',
+    'sug.founders': 'أصحاب الشركات والبيزنس',
+    'sug.foundersHint': 'أي حد هيوظّف السنة دي',
+    'sug.seekers': 'ناس بتدوّر على شغل',
+    'sug.seekersHint': 'بيسجّلوا ببلاش وبيتحسبوا من الـ٥ بتوعك',
+    'sug.linkedin': 'LinkedIn',
+    'sug.linkedinHint': 'انشره لشبكتك',
+    'sug.tipWork': 'أسرع طريقة للـ٥: ابعت اللينك في جروب الجامعة أو الدفعة على واتساب.',
+    'sug.tipHire': 'أسرع طريقة للـ٥: ابعته لصحابك في الـHR وأصحاب الشركات اللي تعرفهم.',
     'nav.lang': 'English',
 
     'hero.eyebrow': 'وصول مبكر · القاهرة الكبرى',
@@ -49,7 +77,7 @@
     'hero.titleHire': '٥٠٠ سي ڤي داخلين.<br><span class="grad-text">أحسن ٣ طالعين.</span>',
     'hero.ledeWork': 'اعمل بروفايلك مرة واحدة، وإحنا نبعته لكل شركة بتوظّف في مجالك. هما بيوضّحوا المرتب من الأول وبيعزموك على مقابلة. خلاص مفيش تقديم.',
     'hero.ledeHire': 'انشر الوظيفة، وإحنا نبعتلك بس الناس المناسبين، مترتبين، ومع كل واحد السي ڤي وفيديو تعريفي ٦٠ ثانية. خلاص مفيش فرز كوم ورق.',
-    'hero.teaserWork': 'اعزم ٥ من صحابك، وخد <b>Pro ببلاش ٣ شهور</b>',
+    'hero.teaserWork': 'اعزم ٥ من صحابك، وخد <b>Pro ببلاش ٣ شهور</b> <s class="was">٢٣٧ جنيه</s>',
     'hero.teaserHire': 'اعزم ٥، وشركتك تاخد <b>Pro ببلاش ٣ شهور</b>',
     'hero.notifSmall': 'wantd · دلوقتي',
     'hero.notifWork': 'شركة عايزة تعمل معاك مقابلة',
@@ -108,7 +136,7 @@
     'pro.ledeWork': 'كل عضو في القائمة المبكرة بياخد لينك دعوة خاص بيه. لما ٥ من صحابك يسجّلوا بيه، Pro بتاعك لمدة ٣ شهور من يوم الإطلاق.',
     'pro.ledeHire': 'كل شركة في القائمة المبكرة بتاخد لينك دعوة خاص بيها. لما ٥ شركات أو باحثين عن شغل يسجّلوا بيه، شركتك تاخد Pro لمدة ٣ شهور من يوم الإطلاق.',
     'pro.s1': 'سجّل في القائمة المبكرة',
-    'pro.s2': 'شارك لينك الدعوة',
+    'pro.s2': 'شارك اللينك (جروبات الجامعة أسرع حاجة)',
     'pro.s3': '٥ يسجّلوا ← Pro يتفتح',
     'pro.cta': 'عايز لينك الدعوة بتاعي',
     'pro.cardBig': '٣ شهور',
@@ -149,7 +177,7 @@
     'faq.eyebrow': 'أسئلة',
     'faq.title': 'قبل ما تسجّل.',
     'faq.w1q': 'هو مجاني؟',
-    'faq.w1a': 'التسجيل والترشيح مجانًا. Pro اختياري، وتقدر تاخده ببلاش ٣ شهور لو عزمت ٥ من صحابك.',
+    'faq.w1a': 'التسجيل والترشيح مجانًا. Pro اختياري بـ٧٩ جنيه في الشهر، وتقدر تاخد ٣ شهور منه ببلاش (قيمتهم ٢٣٧ جنيه) لو عزمت ٥ من صحابك.',
     'faq.w2q': 'مكافأة الدعوة بتشتغل إزاي؟',
     'faq.w2a': 'بعد ما تسجّل بتاخد لينك خاص بيك (وبنبعتهولك على الإيميل كمان). لما ٥ من صحابك يسجّلوا في wantd من خلاله، بتفتح Pro لمدة ٣ شهور تبدأ يوم الإطلاق. وهنبعتلك إيميل مع كل صاحب يسجّل.',
     'faq.w3q': 'إيه اللي بيكون في البروفايل؟',
@@ -206,7 +234,16 @@
       shareWork: 'I just joined wantd. Jobs find you instead of you hunting for them. Join the early list with my link: ',
       shareHire: "We're on wantd. Companies get matched candidates, not piles of CVs. Join the early list: ",
       company: 'Company',
-      myInvites: 'My invites'
+      myInvites: 'My invites',
+      sug: {
+        uni: 'Anyone graduating or looking for a job or internship? wantd sends your profile to every company hiring for your role, with the salary shown upfront. Join the early list with my link: ',
+        friends: 'I just joined wantd. Jobs find you instead of you hunting for them. Join the early list with my link: ',
+        coworkers: "Thinking about a better offer? On wantd your current company can't see you, and you only get offers with the salary upfront. Join with my link: ",
+        family: 'Know anyone looking for work? wantd brings the jobs to them instead of them applying everywhere: ',
+        hr: "We're hiring with wantd: matched candidates instead of piles of CVs. Worth joining the early list: ",
+        founders: "If you're hiring this year, wantd sends you a ready shortlist for every role. Early list here: ",
+        seekers: 'Looking for work? wantd sends your profile to companies hiring for your role, with the salary upfront: '
+      }
     },
     ar: {
       title: 'wantd | الشغل بيدوّر عليك',
@@ -234,7 +271,16 @@
       shareWork: 'أنا سجّلت في wantd، الشغل هو اللي بيدوّر عليك. سجّل في القائمة المبكرة من اللينك ده: ',
       shareHire: 'إحنا على wantd، الشركات بيوصلها مرشحين مناسبين مش كوم سي ڤيهات. سجّل من هنا: ',
       company: 'شركة',
-      myInvites: 'دعواتي'
+      myInvites: 'دعواتي',
+      sug: {
+        uni: 'حد بيدوّر على شغل أو تدريب؟ wantd بيبعت بروفايلك لكل شركة بتوظّف في مجالك والمرتب واضح من الأول. سجّل في القائمة المبكرة من اللينك ده: ',
+        friends: 'أنا سجّلت في wantd، الشغل هو اللي بيدوّر عليك. سجّل في القائمة المبكرة من اللينك ده: ',
+        coworkers: 'بتفكر في عرض أحسن؟ على wantd شركتك الحالية مش هتشوفك، ومش هيوصلك غير عروض بالمرتب واضح. سجّل من اللينك ده: ',
+        family: 'تعرفوا حد بيدوّر على شغل؟ wantd بيخلّي الشغل يدوّر عليه بدل ما يقدّم في كل حتة: ',
+        hr: 'إحنا بنوظّف من خلال wantd: مرشحين مناسبين بدل كوم سي ڤيهات. يستاهل تسجّلوا في القائمة المبكرة: ',
+        founders: 'لو هتوظّفوا السنة دي، wantd بيبعتلكم قائمة مرشحين جاهزة لكل وظيفة. القائمة المبكرة من هنا: ',
+        seekers: 'بتدوّر على شغل؟ wantd بيبعت بروفايلك للشركات اللي بتوظّف في مجالك والمرتب واضح من الأول: '
+      }
     }
   };
 
@@ -607,6 +653,12 @@
     $('.my-code', card).textContent = s.code || '';
     $('.code-pill', card).hidden = !s.code;
     $('.wa', card).href = 'https://wa.me/?text=' + encodeURIComponent((hire ? m.shareHire : m.shareWork) + link);
+    $$('.sug', card).forEach(function (a) {
+      var key = a.getAttribute('data-sug');
+      a.href = key === 'linkedin'
+        ? 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(link)
+        : 'https://wa.me/?text=' + encodeURIComponent(m.sug[key] + link);
+    });
 
     var n = Math.min(s.count || 0, GOAL);
     var pp = $('.pro-progress', card);
@@ -672,6 +724,7 @@
   });
   $('#ref-link').addEventListener('focus', function () { this.select(); });
   $('.wa', card).addEventListener('click', function () { A.track('share', { channel: 'whatsapp' }, true); });
+  $$('.sug', card).forEach(function (a) { a.addEventListener('click', function () { A.track('share', { channel: a.getAttribute('data-sug') }, true); }); });
 
   var nativeShare = $('.native-share', card);
   if (navigator.share) {

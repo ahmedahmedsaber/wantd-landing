@@ -5,7 +5,7 @@ Early-access site for wantd, in English and Arabic.
 - **Invites:** everyone gets an invite link and code. When 5 people join through it, they unlock **3 months of wantd Pro**.
 - **"My invites"** shows each person their progress and who joined.
 - **Analytics** run on wantd's own Supabase database (no third-party trackers).
-- **The admin dashboard** at **`/admin`** shows analytics, a live view and a map, and lets you edit everything.
+- **The admin dashboard** at **`/admin`** shows analytics, a live view and a zoomable 3D globe of where visitors are, and lets you edit everything.
 
 ```
 index.html, styles.css, app.js     the public page (+ anonymous analytics tracker in app.js)
