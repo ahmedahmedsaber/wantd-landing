@@ -905,8 +905,9 @@
     var hash = location.hash.replace('#', '');
     go(loaders[hash] ? hash : 'overview');
     pollLive();
-    // Keep your own admin browsing out of the stats by default.
-    try { if (localStorage.getItem('wantd-notrack') === null) localStorage.setItem('wantd-notrack', '1'); } catch (e) {}
+    // Your own visits are only excluded if you choose so in Settings (no silent opt-out).
+    var nt = false; try { nt = localStorage.getItem('wantd-notrack') === '1'; } catch (e) {}
+    if (nt) toast('Visits from this browser are not counted (Settings → This browser)');
   }
   setInterval(function () { if (!$('#app').hidden && current === 'overview' && document.visibilityState === 'visible') reload(); }, 60000);
 
