@@ -68,6 +68,9 @@
     'sug.linkedinHint': 'انشره لشبكتك',
     'sug.tipWork': 'أسرع طريقة للـ٥: ابعت اللينك في جروب الجامعة أو الدفعة على واتساب.',
     'sug.tipHire': 'أسرع طريقة للـ٥: ابعته لصحابك في الـHR وأصحاب الشركات اللي تعرفهم.',
+    'f.salary': 'مرتبك الشهري الحالي',
+    'f.egp': 'جنيه / الشهر',
+    'f.salaryHint': 'سرّي: الشركات مش هتشوفه. هنبعتلك بس العروض اللي بتدفع أكتر.',
     'nav.lang': 'English',
 
     'hero.eyebrow': 'وصول مبكر · القاهرة الكبرى',
@@ -213,6 +216,7 @@
       errEmail: 'Add your email so we can send you your invite link.',
       errWorkEmail: 'Add a work email so we can reach you.',
       errCompany: 'Add your company name.',
+      errSalary: 'Add your current monthly salary in EGP (numbers only).',
       errConfig: "Sign-ups aren't connected yet. Add your Supabase details in config.js.",
       errNetwork: "We couldn't save your spot. Check your connection and try again.",
       saving: 'Saving…',
@@ -250,6 +254,7 @@
       errEmail: 'اكتب إيميلك عشان نبعتلك لينك الدعوة.',
       errWorkEmail: 'اكتب إيميل الشغل عشان نقدر نتواصل معاك.',
       errCompany: 'اكتب اسم الشركة.',
+      errSalary: 'اكتب مرتبك الشهري الحالي بالجنيه (أرقام بس).',
       errConfig: 'التسجيل لسه مش متوصّل. ضيف بيانات Supabase في config.js.',
       errNetwork: 'معرفناش نحفظ بياناتك. اتأكد من النت وجرّب تاني.',
       saving: 'بنحفظ…',
@@ -513,6 +518,20 @@
     if (!started[mode]) { started[mode] = true; A.track('form_start', { mode: mode }, true); }
   });
 
+  // Current salary: only for people who already have a job. Digits only (Arabic digits accepted), shown with separators.
+  var employedBox = $('#w-employed'), salaryWrap = $('#w-salary-wrap'), salaryInput = $('#w-salary');
+  var salaryDigits = function () {
+    return String(salaryInput.value || '').replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); }).replace(/\D/g, '');
+  };
+  employedBox.addEventListener('change', function () {
+    salaryWrap.hidden = !employedBox.checked;
+    if (employedBox.checked) salaryInput.focus({ preventScroll: true });
+  });
+  salaryInput.addEventListener('input', function () {
+    var d = salaryDigits().slice(0, 7);
+    salaryInput.value = d ? Number(d).toLocaleString('en') : '';
+  });
+
   form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
     var m = MSG[lang];
@@ -532,6 +551,8 @@
     if (name.length < 2) return bad('name', m.errName, p + 'name');
     if (!PHONE_RE.test(phone)) return bad('phone', m.errPhone, p + 'phone');
     if (!EMAIL_RE.test(email)) return bad('email', hire ? m.errWorkEmail : m.errEmail, p + 'email');
+    var salary = !hire && employedBox.checked ? Number(salaryDigits()) : 0;
+    if (!hire && employedBox.checked && (salary < 1000 || salary > 1000000)) return bad('salary', m.errSalary, 'w-salary');
 
     var fd = new FormData();
     fd.append('type', hire ? 'employer' : 'candidate');
@@ -549,7 +570,8 @@
       fd.append('company_size', v('h-size'));
     } else {
       fd.append('role', v('w-role'));
-      fd.append('employed', $('#w-employed').checked ? 'true' : 'false');
+      fd.append('employed', employedBox.checked ? 'true' : 'false');
+      if (employedBox.checked) fd.append('current_salary', String(salary));
     }
     var typed = refInput.value.trim().toUpperCase();
     var useRef = CODE_RE.test(typed) ? typed : ref;
@@ -575,8 +597,8 @@
       if (res.duplicate) refreshProgress();
     } catch (e) {
       if (window.console) console.error(e);
-      var map = { config: m.errConfig, name: m.errName, company: m.errCompany, phone: m.errPhone, email: hire ? m.errWorkEmail : m.errEmail };
-      var fields = { name: p + 'name', company: 'h-company', phone: p + 'phone', email: p + 'email' };
+      var map = { config: m.errConfig, name: m.errName, company: m.errCompany, phone: m.errPhone, email: hire ? m.errWorkEmail : m.errEmail, salary: m.errSalary };
+      var fields = { name: p + 'name', company: 'h-company', phone: p + 'phone', email: p + 'email', salary: 'w-salary' };
       A.track('form_error', { mode: mode, field: e.code || 'network' });
       fail(form, map[e.code] || m.errNetwork, fields[e.code]);
     } finally {
@@ -739,6 +761,7 @@
     saveMe(null);
     doneState = null;
     form.reset();
+    salaryWrap.hidden = true;
     if (ref) refInput.value = ref;
     showView('form');
     if (history.replaceState && params.has('me')) { params.delete('me'); history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '')); }

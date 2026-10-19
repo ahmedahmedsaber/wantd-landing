@@ -494,3 +494,9 @@ s.was, .price-box s, .pc-was s { text-decoration-thickness: 2px; text-decoration
 .sug[data-sug="uni"] b::after { content: " ✦"; color: var(--pink); }
 .sug-tip { font-size: 13px; color: var(--muted); }
 @media (max-width: 400px) { .sug-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Current salary (shown when "I already have a job" is ticked) ---------- */
+.salary-field { padding: 14px; border-radius: 12px; border: 1px solid rgba(241, 7, 163, .35); background: linear-gradient(135deg, rgba(123, 47, 247, .08), rgba(241, 7, 163, .05)); margin-top: -4px; }
+.money { position: relative; }
+.money input { padding-inline-end: 120px; font-weight: 700; letter-spacing: .02em; }
+.money .cur { position: absolute; inset-inline-end: 14px; top: 50%; transform: translateY(-50%); font-size: 14px; font-weight: 700; color: var(--dim); pointer-events: none; }

@@ -558,7 +558,7 @@
         h('td', { class: 'mono' }, s.phone),
         h('td', null, s.email || ''),
         h('td', null, s.city || ''),
-        h('td', null, emp ? (s.hiring_for || '') + (s.volume ? ' · ' + s.volume + '/mo' : '') : (s.role || '') + (s.employed ? ' · employed' : '')),
+        h('td', null, emp ? (s.hiring_for || '') + (s.volume ? ' · ' + s.volume + '/mo' : '') : (s.role || '') + (s.employed ? ' · employed' + (s.current_salary ? ' · ' + fmt.n(s.current_salary) + ' EGP' : '') : '')),
         h('td', { class: 'num' }, fmt.n(counts[s.ref_code] || 0)),
         h('td', null, s.referred_by ? (who(codes[s.referred_by]) || s.referred_by) : ''),
         h('td', null, s.pro_unlocked_at ? h('span', { class: 'chip pro' }, 'PRO') : ''),
@@ -570,7 +570,7 @@
   $('#su-export').addEventListener('click', function () {
     var counts = refCounts();
     csv(filteredSignups().map(function (s) { return Object.assign({}, s, { referrals: counts[s.ref_code] || 0 }); }),
-      ['created_at', 'type', 'status', 'name', 'company', 'phone', 'email', 'city', 'role', 'employed', 'hiring_for', 'volume', 'company_size', 'lang', 'ref_code', 'referrals', 'referred_by', 'pro_unlocked_at', 'utm_source', 'utm_campaign', 'notes'], 'wantd-signups');
+      ['created_at', 'type', 'status', 'name', 'company', 'phone', 'email', 'city', 'role', 'employed', 'current_salary', 'hiring_for', 'volume', 'company_size', 'lang', 'ref_code', 'referrals', 'referred_by', 'pro_unlocked_at', 'utm_source', 'utm_campaign', 'notes'], 'wantd-signups');
   });
 
   // Editor
@@ -593,7 +593,7 @@
     set('#ed-type', s.type); set('#ed-status', s.status || 'new'); set('#ed-company', s.company);
     set('#ed-name', s.name); set('#ed-phone', s.phone); set('#ed-email', s.email);
     set('#ed-city', s.city || 'Cairo'); set('#ed-lang', s.lang || 'en'); set('#ed-role', s.role || ROLES[0]);
-    set('#ed-employed', String(!!s.employed)); set('#ed-hiring', s.hiring_for || ROLES[0]);
+    set('#ed-employed', String(!!s.employed)); set('#ed-salary', s.current_salary); set('#ed-hiring', s.hiring_for || ROLES[0]);
     set('#ed-volume', s.volume || '1–2'); set('#ed-size', s.company_size || '1–10');
     set('#ed-ref', s.ref_code); set('#ed-by', s.referred_by); set('#ed-notes', s.notes);
     $('#ed-pro').checked = !!s.pro_unlocked_at;
@@ -637,6 +637,7 @@
       type: type, status: v('#ed-status'), name: v('#ed-name'), phone: v('#ed-phone').replace(/\s/g, ''),
       email: v('#ed-email').toLowerCase() || null, city: v('#ed-city'), lang: v('#ed-lang'),
       company: v('#ed-company') || null, role: v('#ed-role') || null, employed: v('#ed-employed') === 'true',
+      current_salary: v('#ed-employed') === 'true' && v('#ed-salary').replace(/\D/g, '') ? Number(v('#ed-salary').replace(/\D/g, '')) : null,
       hiring_for: v('#ed-hiring') || null, volume: v('#ed-volume') || null, company_size: v('#ed-size') || null,
       ref_code: (v('#ed-ref') || '').toUpperCase() || newCode(),
       referred_by: (v('#ed-by') || '').toUpperCase() || null,

@@ -35,6 +35,7 @@ alter table public.signups add column if not exists visitor_id      uuid;
 alter table public.signups add column if not exists last_resend_at  timestamptz;
 alter table public.signups add column if not exists status          text not null default 'new';
 alter table public.signups add column if not exists notes           text;
+alter table public.signups add column if not exists current_salary  integer;  -- EGP / month, only for people who already have a job (private)
 
 update public.signups set ref_code = upper(substr(md5(random()::text || id::text), 1, 7)) where ref_code is null;
 update public.signups set me_token = md5(random()::text || clock_timestamp()::text || id::text) || md5(random()::text || id::text) where me_token is null;
@@ -46,6 +47,9 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 do $$ begin
   alter table public.signups add constraint signups_notes_check check (char_length(notes) <= 4000);
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table public.signups add constraint signups_current_salary_check check (current_salary is null or current_salary between 0 and 10000000);
 exception when duplicate_object then null; end $$;
 
 create unique index if not exists signups_type_phone_key   on public.signups (type, phone);
@@ -302,7 +306,7 @@ drop view if exists public.employer_signups;
 drop view if exists public.referral_leaderboard;
 
 create view public.candidate_signups with (security_invoker = true) as
-  select s.created_at, s.name, s.phone, s.email, s.city, s.role, s.employed, s.status, s.ref_code,
+  select s.created_at, s.name, s.phone, s.email, s.city, s.role, s.employed, s.current_salary, s.status, s.ref_code,
          (select count(distinct r.phone) from public.signups r where r.referred_by = s.ref_code) as referrals,
          s.pro_unlocked_at, s.referred_by, s.lang, s.utm_source, s.utm_campaign, s.notes
   from public.signups s where s.type = 'candidate' order by s.created_at desc;

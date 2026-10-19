@@ -131,7 +131,12 @@
                 <option value="Other" data-i18n="role.other">Other</option>
               </select>
             </div>
-            <label class="check" for="w-employed"><input type="checkbox" id="w-employed"><span><b data-i18n="f.employed">I already have a job</b><span data-i18n="f.employedText">Keep me private and only send offers that beat my current salary.</span></span></label>
+            <label class="check" for="w-employed"><input type="checkbox" id="w-employed" aria-controls="w-salary-wrap"><span><b data-i18n="f.employed">I already have a job</b><span data-i18n="f.employedText">Keep me private and only send offers that beat my current salary.</span></span></label>
+            <div class="field salary-field" id="w-salary-wrap" hidden>
+              <label for="w-salary" data-i18n="f.salary">Your current monthly salary</label>
+              <div class="money"><input id="w-salary" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="8,000" dir="ltr"><span class="cur" data-i18n="f.egp">EGP / month</span></div>
+              <small class="hint" data-i18n="f.salaryHint">Private: companies never see it. We'll only send you offers that pay more.</small>
+            </div>
           </div>
 
           <!-- I'm hiring -->

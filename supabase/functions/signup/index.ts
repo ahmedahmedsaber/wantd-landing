@@ -165,6 +165,13 @@ async function signup(req: Request) {
   if (type === 'candidate') {
     row.role = pick(f('role', 60), ROLES);
     row.employed = f('employed', 5) === 'true';
+    if (row.employed) {
+      // Current monthly salary (EGP), private: used to only send offers that pay more.
+      const digits = f('current_salary', 20).replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/\D/g, '');
+      const salary = Number(digits);
+      if (!digits || salary < 1000 || salary > 1000000) return json({ error: 'salary' }, 400);
+      row.current_salary = salary;
+    }
   } else {
     row.company = company;
     row.hiring_for = pick(f('hiring_for', 60), ROLES);
