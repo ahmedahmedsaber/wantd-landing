@@ -446,6 +446,7 @@ const T = {
     yourCode: 'Your invite code',
     shareWa: 'Share on WhatsApp',
     track: 'See who joined',
+    follow: 'Follow <b>@wantd.eg</b> on Instagram for launch news',
     waWork: 'I just joined wantd. Jobs find you instead of you hunting for them. Join the early list with my link: ',
     waHire: "We're on wantd. Companies get matched candidates, not piles of CVs. Join the early list: ",
     footer: "You're getting this because you joined the wantd early list.<br>Made in Cairo.",
@@ -483,6 +484,7 @@ const T = {
     yourCode: 'كود الدعوة بتاعك',
     shareWa: 'شارك على واتساب',
     track: 'شوف مين سجّل',
+    follow: 'تابع <b dir="ltr">@wantd.eg</b> على إنستجرام عشان أخبار الإطلاق',
     waWork: 'أنا سجّلت في wantd، الشغل هو اللي بيدوّر عليك. سجّل في القائمة المبكرة من اللينك ده: ',
     waHire: 'إحنا على wantd، الشركات بيوصلها مرشحين مناسبين مش كوم سي ڤيهات. سجّل من هنا: ',
     footer: 'وصلك الإيميل ده عشان سجّلت في القائمة المبكرة لـ wantd.<br>صُنع في القاهرة.',
@@ -503,6 +505,7 @@ const esc = (s: string) =>
 const fill = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
 
+const IG_URL = 'https://www.instagram.com/wantd.eg';
 const GRAD = 'linear-gradient(100deg,#7B2FF7 0%,#F107A3 55%,#FF8A00 100%)';
 
 function links(c: Ctx) {
@@ -546,6 +549,9 @@ function shell(lang: 'en' | 'ar', preheader: string, inner: string) {
     </td></tr>
   </table>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+    <tr><td dir="${dir}" align="center" style="padding:22px 24px 0;font-family:${font};font-size:14px;line-height:1.6;text-align:center;">
+      <a href="${IG_URL}" style="color:#FFFFFF;text-decoration:none;"><img src="${SITE_URL}/assets/email-ig.png" width="16" height="16" alt="" style="display:inline-block;width:16px;height:16px;border:0;vertical-align:-3px;margin:0 6px;">${T[lang].follow}</a>
+    </td></tr>
     <tr><td dir="${dir}" style="padding:22px 24px;font-family:${font};font-size:12px;line-height:1.7;color:#7C7C85;text-align:center;">
       ${T[lang].footer}
     </td></tr>
