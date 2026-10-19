@@ -14,6 +14,7 @@
 <script src="../config.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
 <script src="admin.js" defer></script>
 </head>
 <body>
@@ -56,6 +57,7 @@
     <button role="tab" data-view="live">Live</button>
     <button role="tab" data-view="areas">Areas</button>
     <button role="tab" data-view="signups">Sign-ups</button>
+    <button role="tab" data-view="links">Links</button>
     <button role="tab" data-view="referrals">Referrals</button>
     <button role="tab" data-view="visitors">Visitors</button>
     <button role="tab" data-view="activity">Activity</button>
@@ -175,6 +177,52 @@
         <thead><tr><th>Joined</th><th>Type</th><th>Name / company</th><th>WhatsApp</th><th>Email</th><th>City</th><th>Role / hiring for</th><th class="num">Invites</th><th>Invited by</th><th>Pro</th><th>Status</th></tr></thead>
         <tbody></tbody>
       </table></div>
+    </div>
+  </section>
+
+  <!-- LINKS -->
+  <section class="view" data-view="links" hidden>
+    <div class="grid links-grid">
+      <div class="panel">
+        <div class="panel-head"><h2>Create a tracking link</h2><span class="muted small">every visit and sign-up from it is labelled</span></div>
+        <form id="lk-form" class="lk-form" autocomplete="off">
+          <div class="field"><label>Source <span class="muted">(where you'll post it)</span></label>
+            <div class="chips" id="lk-sources">
+              <button type="button" data-v="instagram">Instagram</button><button type="button" data-v="tiktok">TikTok</button><button type="button" data-v="whatsapp">WhatsApp</button>
+              <button type="button" data-v="facebook">Facebook</button><button type="button" data-v="linkedin">LinkedIn</button><button type="button" data-v="x">X</button>
+              <button type="button" data-v="university">University</button><button type="button" data-v="poster">Poster / QR</button><button type="button" data-v="email">Email</button>
+            </div>
+            <input id="lk-source" placeholder="or type a source, e.g. influencer_mona" maxlength="60"></div>
+          <div class="field"><label>Placement <span class="muted">(optional)</span></label>
+            <div class="chips" id="lk-mediums">
+              <button type="button" data-v="">None</button><button type="button" data-v="bio">Bio</button><button type="button" data-v="story">Story</button><button type="button" data-v="reel">Reel / video</button>
+              <button type="button" data-v="post">Post</button><button type="button" data-v="ad">Paid ad</button><button type="button" data-v="dm">DM</button><button type="button" data-v="group">Group</button>
+            </div></div>
+          <div class="field"><label for="lk-campaign">Campaign name</label><input id="lk-campaign" placeholder="e.g. launch video, claw machine, cairo uni day" maxlength="80"></div>
+          <div class="ed-grid">
+            <div class="field"><label for="lk-lang">Opens in</label><select id="lk-lang"><option value="">Visitor's language</option><option value="en">English</option><option value="ar">Arabic</option></select></div>
+            <div class="field"><label for="lk-mode">Opens on tab</label><select id="lk-mode"><option value="">I want to work</option><option value="hire">I'm hiring</option></select></div>
+          </div>
+          <div class="field"><label for="lk-note">Note <span class="muted">(optional, only you see it)</span></label><input id="lk-note" placeholder="e.g. Reel posted Oct 22" maxlength="200"></div>
+        </form>
+      </div>
+      <div class="panel lk-out">
+        <div class="panel-head"><h2>Your link</h2></div>
+        <div class="lk-url" id="lk-url">Pick a source and type a campaign name</div>
+        <div class="lk-actions">
+          <button class="btn primary" type="button" id="lk-copy" disabled>Copy link</button>
+          <button class="btn ghost" type="button" id="lk-save" disabled>Save to list</button>
+          <a class="btn ghost" id="lk-test" target="_blank" rel="noopener" hidden>Open</a>
+        </div>
+        <div class="lk-qr"><div id="lk-qr"></div><button class="btn ghost" type="button" id="lk-qrdl" disabled>Download QR</button></div>
+        <p class="muted small">Tags are lowercased and spaces become underscores, so "Launch Video" and "launch video" count as one campaign.</p>
+      </div>
+    </div>
+    <div class="panel flush">
+      <div class="panel-head" style="padding:16px 18px 0"><h2>Saved links</h2><span class="muted small">all-time results · click a row to copy</span></div>
+      <div class="table-wrap"><table class="table clickable" id="lk-table">
+        <thead><tr><th>Created</th><th>Source</th><th>Placement</th><th>Campaign</th><th>Note</th><th class="num">Visitors</th><th class="num">Sign-ups</th><th class="num">Conv.</th><th>Last visit</th><th></th></tr></thead>
+        <tbody></tbody></table></div>
     </div>
   </section>
 

@@ -329,3 +329,37 @@ create view public.referral_leaderboard with (security_invoker = true) as
 
 revoke all on public.candidate_signups, public.employer_signups, public.referral_leaderboard from anon;
 grant select on public.candidate_signups, public.employer_signups, public.referral_leaderboard to authenticated;
+
+-- =============================================================================
+-- 7. Campaign links (admin "Links" tab)
+-- =============================================================================
+create table if not exists public.campaign_links (
+  id          uuid primary key default gen_random_uuid(),
+  created_at  timestamptz not null default now(),
+  source      text not null check (char_length(source) between 1 and 60),
+  medium      text check (char_length(medium) <= 60),
+  campaign    text not null check (char_length(campaign) between 1 and 80),
+  lang        text check (lang in ('en', 'ar')),
+  mode        text check (mode in ('work', 'hire')),
+  url         text not null,
+  note        text check (char_length(note) <= 200)
+);
+alter table public.campaign_links enable row level security;
+revoke all on public.campaign_links from anon;
+grant select, insert, update, delete on public.campaign_links to authenticated;
+drop policy if exists "Admins can do everything" on public.campaign_links;
+create policy "Admins can do everything" on public.campaign_links for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- visitors / sign-ups per source + medium + campaign (all time)
+create or replace function public.admin_link_stats()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'not authorized' using errcode = '42501'; end if;
+  return (select coalesce(jsonb_agg(x), '[]') from (
+    select lower(coalesce(utm_source, '')) as source, lower(coalesce(utm_medium, '')) as medium, lower(coalesce(utm_campaign, '')) as campaign,
+           count(distinct visitor_id) as visitors, count(*) filter (where signed_up) as signups, max(started_at) as last_visit
+    from public.sessions where utm_source is not null or utm_campaign is not null
+    group by 1, 2, 3) x);
+end $$;
+revoke all on function public.admin_link_stats() from public, anon;
+grant execute on function public.admin_link_stats() to authenticated;

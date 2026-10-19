@@ -675,6 +675,84 @@
     } catch (e) { oops(e); }
   });
 
+
+  /* ------------------------------------------------------------------
+     Links: UTM link builder + saved links with results
+     ------------------------------------------------------------------ */
+  var SITE_URL = 'https://www.wantdeg.com/';
+  var lk = { source: '', medium: '' };
+  var slug = function (s) { return String(s || '').trim().toLowerCase().replace(/[\s.]+/g, '_').replace(/[^a-z0-9_\-]/g, '').replace(/_+/g, '_').replace(/^_|_$/g, '').slice(0, 60); };
+  function chipGroup(id, key, input) {
+    $$('#' + id + ' button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $$('#' + id + ' button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+        lk[key] = b.getAttribute('data-v'); if (input) $(input).value = '';
+        buildLink();
+      });
+    });
+  }
+  chipGroup('lk-sources', 'source', '#lk-source'); chipGroup('lk-mediums', 'medium');
+  $('#lk-source').addEventListener('input', function () { $$('#lk-sources button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); lk.source = this.value; buildLink(); });
+  ['#lk-campaign', '#lk-lang', '#lk-mode', '#lk-note'].forEach(function (id) { $(id).addEventListener('input', buildLink); });
+  var currentLink = null;
+  function linkFor(o) {
+    var q = [];
+    if (o.mode === 'hire') q.push('for=hire');
+    if (o.lang) q.push('lang=' + o.lang);
+    q.push('utm_source=' + encodeURIComponent(o.source));
+    if (o.medium) q.push('utm_medium=' + encodeURIComponent(o.medium));
+    q.push('utm_campaign=' + encodeURIComponent(o.campaign));
+    return SITE_URL + '?' + q.join('&');
+  }
+  function buildLink() {
+    var o = { source: slug(lk.source), medium: slug(lk.medium), campaign: slug($('#lk-campaign').value), lang: $('#lk-lang').value || null, mode: $('#lk-mode').value || null, note: $('#lk-note').value.trim() || null };
+    var ok = o.source && o.campaign;
+    currentLink = ok ? Object.assign(o, { url: linkFor(o) }) : null;
+    var el = $('#lk-url'); el.textContent = ok ? currentLink.url : 'Pick a source and type a campaign name'; el.classList.toggle('empty', !ok);
+    ['#lk-copy', '#lk-save', '#lk-qrdl'].forEach(function (id) { $(id).disabled = !ok; });
+    $('#lk-test').hidden = !ok; if (ok) $('#lk-test').href = currentLink.url;
+    var box = clear($('#lk-qr'));
+    if (ok && window.qrcode) { var qr = qrcode(0, 'M'); qr.addData(currentLink.url); qr.make(); box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
+  }
+  function copyText(text, btn) {
+    var done = function () { var t = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = t; }, 1500); };
+    try { navigator.clipboard.writeText(text).then(done, function () { window.prompt('Copy this link:', text); }); } catch (e) { window.prompt('Copy this link:', text); }
+  }
+  $('#lk-copy').addEventListener('click', function () { if (currentLink) copyText(currentLink.url, this); });
+  $('#lk-qrdl').addEventListener('click', function () {
+    if (!currentLink || !window.qrcode) return;
+    var qr = qrcode(0, 'M'); qr.addData(currentLink.url); qr.make();
+    var n = qr.getModuleCount(), cell = 16, pad = 4 * cell, size = n * cell + pad * 2, cv = document.createElement('canvas'); cv.width = cv.height = size;
+    var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); g.fillStyle = '#000';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (qr.isDark(r, c)) g.fillRect(pad + c * cell, pad + r * cell, cell, cell);
+    var a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'wantd-qr-' + currentLink.source + '-' + currentLink.campaign + '.png'; document.body.appendChild(a); a.click(); a.remove();
+  });
+  $('#lk-save').addEventListener('click', async function () {
+    if (!currentLink) return;
+    var r = await sb.from('campaign_links').insert({ source: currentLink.source, medium: currentLink.medium || null, campaign: currentLink.campaign, lang: currentLink.lang, mode: currentLink.mode, url: currentLink.url, note: currentLink.note });
+    if (r.error) return oops(r.error);
+    toast('Saved'); loaders.links();
+  });
+  loaders.links = async function () {
+    var res = await Promise.all([sb.from('campaign_links').select('*').order('created_at', { ascending: false }), sb.rpc('admin_link_stats')]);
+    if (res[0].error) throw res[0].error;
+    var stats = {}; ((res[1] && res[1].data) || []).forEach(function (s) { stats[s.source + '|' + s.medium + '|' + s.campaign] = s; });
+    var tb = clear($('#lk-table tbody'));
+    if (!res[0].data.length) tb.appendChild(h('tr', null, h('td', { colspan: 10, class: 'empty' }, 'No saved links yet. Create one above and click "Save to list".')));
+    res[0].data.forEach(function (l) {
+      var s = stats[l.source + '|' + (l.medium || '') + '|' + l.campaign] || { visitors: 0, signups: 0 };
+      tb.appendChild(h('tr', { title: l.url, onclick: function (ev) { if (ev.target.closest('button')) return; copyText(l.url, { textContent: '' }); toast('Link copied'); } },
+        h('td', null, fmt.date(l.created_at)), h('td', null, h('span', { class: 'chip' }, l.source)), h('td', null, l.medium || '–'),
+        h('td', null, h('b', null, l.campaign), l.lang ? h('span', { class: 'muted' }, ' · ' + l.lang) : null, l.mode === 'hire' ? h('span', { class: 'muted' }, ' · hiring') : null),
+        h('td', { class: 'muted' }, l.note || ''), h('td', { class: 'num' }, fmt.n(s.visitors)), h('td', { class: 'num' }, fmt.n(s.signups)),
+        h('td', { class: 'num' }, s.visitors ? fmt.pct(s.signups, s.visitors) : '–'), h('td', null, s.last_visit ? fmt.ago(s.last_visit) : '–'),
+        h('td', null, h('button', { class: 'link', type: 'button', onclick: async function () {
+          if (!confirm('Remove this saved link? Its visits stay in your stats.')) return;
+          var d = await sb.from('campaign_links').delete().eq('id', l.id); if (d.error) return oops(d.error); loaders.links();
+        } }, 'Remove'))));
+    });
+  };
+
   /* ------------------------------------------------------------------
      Referrals
      ------------------------------------------------------------------ */
