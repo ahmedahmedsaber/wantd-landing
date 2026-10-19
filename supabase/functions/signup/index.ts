@@ -405,105 +405,268 @@ async function sendEmail(to: string, mail: Mail): Promise<boolean> {
   return true;
 }
 
-// Emails are written as short personal letters (light background, plain text, one or two links,
-// no banners/buttons/promo words) so Gmail files them under Primary rather than Promotions.
-type L = 'en' | 'ar';
-const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-const arNum = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]);
-const firstName = (c: Ctx) => (c.type === 'employer' && c.company ? c.company : c.name.split(/\s+/)[0]);
-function links(c: Ctx) {
-  return { invite: `${SITE_URL}/?ref=${c.code}`, track: `${SITE_URL}/?me=${c.token}` };
-}
-const SIGN: Record<L, string> = { en: 'Ahmed<br>wantd', ar: 'أحمد<br>wantd' };
-const SIGN_TXT: Record<L, string> = { en: 'Ahmed\nwantd', ar: 'أحمد\nwantd' };
-const FOOT: Record<L, string> = {
-  en: "You're getting this because you joined the wantd early list at wantdeg.com.",
-  ar: 'وصلتك الرسالة دي عشان سجّلت في القائمة المبكرة لـ wantd على wantdeg.com.',
-};
-
-// paragraphs: plain strings (escaped) or {link: url, text?} lines
-type Part = string | { link: string; label?: string } | { code: string };
-function letter(lang: L, parts: Part[]): { html: string; text: string } {
-  const dir = lang === 'ar' ? 'rtl' : 'ltr', align = lang === 'ar' ? 'right' : 'left';
-  const font = lang === 'ar' ? 'Tahoma,Arial,sans-serif' : '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
-  const p = (inner: string) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1f1f24;">${inner}</p>`;
-  const body = parts.map((x) => typeof x === 'string' ? p(esc(x))
-    : 'link' in x ? p(`<a href="${x.link}" style="color:#C2187A;font-weight:600;word-break:break-all;" dir="ltr">${esc(x.label ?? x.link.replace(/^https?:\/\//, ''))}</a>`)
-    : p(`<span dir="ltr" style="font-family:Menlo,Consolas,monospace;font-size:17px;font-weight:700;letter-spacing:2px;">${esc(x.code)}</span>`)).join('');
-  const html = `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#ffffff;">
-<div dir="${dir}" style="max-width:560px;margin:0 auto;padding:28px 22px;font-family:${font};text-align:${align};color:#1f1f24;">
-<p style="margin:0 0 22px;font-size:20px;font-weight:800;letter-spacing:-.5px;color:#111;" dir="ltr">wantd</p>
-${body}
-<p style="margin:22px 0 0;font-size:16px;line-height:1.5;color:#1f1f24;">${SIGN[lang]}</p>
-<p style="margin:28px 0 0;font-size:12px;line-height:1.5;color:#8a8a93;">${FOOT[lang]}</p>
-</div></body></html>`;
-  const text = parts.map((x) => typeof x === 'string' ? x : 'link' in x ? x.link : x.code).join('\n\n') + '\n\n' + SIGN_TXT[lang] + '\n\n' + FOOT[lang];
-  return { html, text };
-}
-
-const W = {
+const T = {
   en: {
-    hi: (n: string) => `Hi ${n},`,
-    welcomeSubjWork: "You're on the wantd early list",
-    welcomeSubjHire: (co: string) => `${co} is on the wantd early list`,
-    welcomeWork: "Thanks for joining wantd. You're on the early list, and we'll message you on WhatsApp the day we open in Egypt.",
-    welcomeHire: "Thanks for joining wantd. Your company is on the early list, and we'll message you on WhatsApp before launch to set up your first role.",
-    yourLink: 'Here is your personal invite link:',
-    yourCode: 'Your invite code:',
-    perkWork: 'When 5 friends join with it, you get 3 months of wantd Pro at no cost (it is normally 79 EGP a month). Sharing it in your uni or class WhatsApp group is the quickest way.',
-    perkHire: 'When 5 people join with it (other companies or job seekers), your company gets 3 months of wantd Pro at no cost.',
-    seeWho: 'You can see who joined with your link here:',
-    linkSubj: 'Your wantd invite link',
-    linkIntro: 'Here is the invite link you asked for.',
-    progSubj: (n: number) => `${n} of 5 friends have joined wantd with your link`,
-    prog: (n: number, left: number) => `Someone just joined wantd with your link. That's ${n} of 5, so ${left} more to go for your 3 months of Pro.`,
-    unlockSubj: 'Your 3 months of wantd Pro are confirmed',
-    unlock: '5 people have joined wantd with your link, so your 3 months of Pro are confirmed. They start the day wantd launches.',
-    unlockMore: 'Thank you for spreading the word. Feel free to keep sharing your link:',
+    welcomeWorkSubject: "You're in. Here's your wantd invite link",
+    welcomeHireSubject: '{company} is on the wantd early list',
+    linkSubject: 'Your wantd invite link',
+    pre: 'Invite 5 friends and get 3 months of wantd Pro, free.',
+    helloWork: "You're in, {name}.",
+    helloHire: '{company} is on the list.',
+    linkHello: 'Here’s your invite link.',
+    linkText: 'You asked for your wantd invite link. Share it, and when 5 people join with it, Pro is yours for 3 months.',
+    introWork: "You're on the wantd early list. We'll message you on WhatsApp the day we open in Greater Cairo.",
+    introHire: "Your company is on the wantd early list. We'll reach out on WhatsApp before launch to set up your first role.",
+    proTitle: 'Unlock wantd Pro, free for 3 months',
+    proTitleWork: 'Unlock 3 months of wantd Pro, free (worth 237 EGP)',
+    worthWork: 'Pro is 79 EGP a month. With 5 friends you pay 0 EGP for 3 months.',
+    tipWork: 'Fastest way to 5: drop your link in your uni or class WhatsApp group.',
+    tipHire: 'Fastest way to 5: share it with HR friends and founders you know.',
+    proMonthsWork: '3 months free · worth 237 EGP',
+    proTextWork: 'When 5 friends join with your link you get 3 months of Pro: shown first on every shortlist, see which companies viewed you, salary insights for your role and a verified Pro badge.',
+    proTextHire: 'When 5 companies or job seekers join with your link, your company gets 3 months of Pro: featured job posts, Open to Offers access, pre-screened shortlists, salary benchmarks and a dedicated hiring partner.',
+    progress: '{n} of 5 joined',
+    yourLink: 'Your invite link',
+    yourCode: 'Your invite code',
+    shareWa: 'Share on WhatsApp',
+    track: 'See who joined',
+    waWork: 'I just joined wantd. Jobs find you instead of you hunting for them. Join the early list with my link: ',
+    waHire: "We're on wantd. Companies get matched candidates, not piles of CVs. Join the early list: ",
+    footer: "You're getting this because you joined the wantd early list.<br>Made in Cairo.",
+    progressSubject: '{n} of 5: someone joined wantd with your link',
+    progressHello: '{n} down, {left} to go.',
+    progressText: 'Someone just joined wantd with your link. {left} more and you unlock 3 months of Pro, free.',
+    unlockSubject: 'You unlocked 3 months of wantd Pro',
+    unlockHello: 'Pro unlocked.',
+    unlockText: '5 people joined wantd with your link. Your 3 months of Pro are locked in and start the day wantd launches.',
+    unlockMore: 'Keep sharing. More friends on wantd means more matches for everyone.',
+    unlocked: 'Unlocked',
+    proMonths: '3 months free',
   },
   ar: {
-    hi: (n: string) => `أهلًا ${n}،`,
-    welcomeSubjWork: 'إنت في القائمة المبكرة لـ wantd',
-    welcomeSubjHire: (co: string) => `${co} في القائمة المبكرة لـ wantd`,
-    welcomeWork: 'شكرًا إنك سجّلت في wantd. إنت في القائمة المبكرة، وهنبعتلك على واتساب يوم ما نفتح في مصر.',
-    welcomeHire: 'شكرًا إنك سجّلت في wantd. شركتك في القائمة المبكرة، وهنكلمك على واتساب قبل الإطلاق عشان نجهّز أول وظيفة.',
-    yourLink: 'ده لينك الدعوة الخاص بيك:',
-    yourCode: 'كود الدعوة بتاعك:',
-    perkWork: 'لما ٥ من صحابك يسجّلوا بيه، هتاخد ٣ شهور wantd Pro من غير أي تكلفة (سعره عادةً ٧٩ جنيه في الشهر). أسرع طريقة إنك تبعته في جروب الجامعة أو الدفعة على واتساب.',
-    perkHire: 'لما ٥ أشخاص يسجّلوا بيه (شركات تانية أو ناس بتدوّر على شغل)، شركتك هتاخد ٣ شهور wantd Pro من غير أي تكلفة.',
-    seeWho: 'تقدر تشوف مين سجّل من اللينك بتاعك من هنا:',
-    linkSubj: 'لينك الدعوة بتاعك على wantd',
-    linkIntro: 'ده لينك الدعوة اللي طلبته.',
-    progSubj: (n: number) => `${arNum(n)} من ٥ من صحابك سجّلوا في wantd من اللينك بتاعك`,
-    prog: (n: number, left: number) => `حد لسه مسجّل في wantd من اللينك بتاعك. كده بقوا ${arNum(n)} من ٥، وفاضل ${arNum(left)} على الـ٣ شهور Pro.`,
-    unlockSubj: 'الـ٣ شهور wantd Pro بتوعك اتأكدوا',
-    unlock: '٥ أشخاص سجّلوا في wantd من اللينك بتاعك، فالـ٣ شهور Pro بتوعك اتأكدوا. هيبدأوا يوم إطلاق wantd.',
-    unlockMore: 'شكرًا إنك بتنشر الكلام. تقدر تكمّل تشارك اللينك بتاعك:',
+    welcomeWorkSubject: 'إنت معانا. ده لينك الدعوة بتاعك على wantd',
+    welcomeHireSubject: '{company} في القائمة المبكرة لـ wantd',
+    linkSubject: 'لينك الدعوة بتاعك على wantd',
+    pre: 'اعزم ٥ من صحابك وخد wantd Pro ببلاش لمدة ٣ شهور.',
+    helloWork: 'إنت معانا يا {name}.',
+    helloHire: '{company} في القائمة.',
+    linkHello: 'ده لينك الدعوة بتاعك.',
+    linkText: 'طلبت لينك الدعوة بتاعك على wantd. شاركه، ولما ٥ يسجّلوا بيه، Pro بتاعك لمدة ٣ شهور.',
+    introWork: 'إنت في القائمة المبكرة لـ wantd. هنبعتلك على واتساب يوم ما نفتح في القاهرة الكبرى.',
+    introHire: 'شركتك في القائمة المبكرة لـ wantd. هنكلمك على واتساب قبل الإطلاق عشان نجهّز أول وظيفة.',
+    proTitle: 'افتح wantd Pro ببلاش لمدة ٣ شهور',
+    proTitleWork: 'افتح ٣ شهور wantd Pro ببلاش (قيمتهم ٢٣٧ جنيه)',
+    worthWork: 'Pro بـ٧٩ جنيه في الشهر. لما ٥ من صحابك يسجّلوا، هتدفع ٠ جنيه لمدة ٣ شهور.',
+    tipWork: 'أسرع طريقة للـ٥: ابعت اللينك في جروب الجامعة أو الدفعة على واتساب.',
+    tipHire: 'أسرع طريقة للـ٥: ابعته لصحابك في الـHR وأصحاب الشركات اللي تعرفهم.',
+    proMonthsWork: '٣ شهور ببلاش · قيمتهم ٢٣٧ جنيه',
+    proTextWork: 'لما ٥ من صحابك يسجّلوا من اللينك بتاعك، هتاخد Pro لمدة ٣ شهور: تظهر الأول في كل قائمة، تعرف مين من الشركات شاف بروفايلك، معلومات المرتبات في مجالك، وشارة Pro موثّقة.',
+    proTextHire: 'لما ٥ شركات أو باحثين عن شغل يسجّلوا من اللينك بتاعك، شركتك هتاخد Pro لمدة ٣ شهور: إعلانات وظايف مميزة، وصول لـ Open to Offers، قوايم مرشحين متفرزة، مؤشرات مرتبات، ومسؤول توظيف مخصص ليكم.',
+    progress: '{n} من ٥ سجّلوا',
+    yourLink: 'لينك الدعوة بتاعك',
+    yourCode: 'كود الدعوة بتاعك',
+    shareWa: 'شارك على واتساب',
+    track: 'شوف مين سجّل',
+    waWork: 'أنا سجّلت في wantd، الشغل هو اللي بيدوّر عليك. سجّل في القائمة المبكرة من اللينك ده: ',
+    waHire: 'إحنا على wantd، الشركات بيوصلها مرشحين مناسبين مش كوم سي ڤيهات. سجّل من هنا: ',
+    footer: 'وصلك الإيميل ده عشان سجّلت في القائمة المبكرة لـ wantd.<br>صُنع في القاهرة.',
+    progressSubject: '{n} من ٥: حد سجّل في wantd من اللينك بتاعك',
+    progressHello: 'خلصنا {n}، فاضل {left}.',
+    progressText: 'حد لسه مسجّل في wantd من اللينك بتاعك. فاضل {left} وتفتح Pro ببلاش لمدة ٣ شهور.',
+    unlockSubject: 'فتحت wantd Pro لمدة ٣ شهور',
+    unlockHello: 'Pro اتفتح.',
+    unlockText: '٥ أشخاص سجّلوا في wantd من اللينك بتاعك. الـ٣ شهور Pro محجوزينلك وهيبدأوا يوم إطلاق wantd.',
+    unlockMore: 'كمّل شير: كل ما صحابك يزيدوا على wantd، الفرص بتزيد للكل.',
+    unlocked: 'اتفتح',
+    proMonths: '٣ شهور ببلاش',
   },
 };
 
+const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+const fill = (s: string, v: Record<string, string | number>) =>
+  s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
+
+const GRAD = 'linear-gradient(100deg,#7B2FF7 0%,#F107A3 55%,#FF8A00 100%)';
+
+function links(c: Ctx) {
+  const t = T[c.lang];
+  const invite = `${SITE_URL}/?ref=${c.code}`;
+  const track = `${SITE_URL}/?me=${c.token}`;
+  const wa = `https://wa.me/?text=${encodeURIComponent((c.type === 'employer' ? t.waHire : t.waWork) + invite)}`;
+  return { invite, track, wa };
+}
+
+function shell(lang: 'en' | 'ar', preheader: string, inner: string) {
+  const dir = lang === 'ar' ? 'rtl' : 'ltr';
+  const align = lang === 'ar' ? 'right' : 'left';
+  const font = lang === 'ar' ? "'Cairo',Tahoma,Arial,sans-serif" : "'Manrope',Helvetica,Arial,sans-serif";
+  const logo = SITE_URL
+    ? `<img src="${SITE_URL}/assets/email-logo.png" width="128" alt="wantd" style="display:block;width:128px;height:auto;border:0;outline:none;color:#ffffff;font:900 28px Arial,sans-serif;">`
+    : `<span style="font:900 28px Arial,sans-serif;color:#ffffff;letter-spacing:-1px;">wantd</span>`;
+  return `<!doctype html>
+<html lang="${lang}" dir="${dir}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark">
+<title>wantd</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Manrope:wght@400;600;700&family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;padding:0;background:#050505;}
+  a{color:#F107A3;}
+  @media (max-width:600px){ .px{padding-left:22px!important;padding-right:22px!important;} .h1{font-size:30px!important;} }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#050505;" bgcolor="#050505">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${esc(preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#050505" style="background:#050505;">
+<tr><td align="center" style="padding:32px 12px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0F0F10"
+    style="max-width:560px;background:#0F0F10;border:1px solid #2A2A2E;border-radius:24px;overflow:hidden;">
+    <tr><td height="4" style="height:4px;line-height:4px;font-size:0;background:#F107A3;background-image:${GRAD};">&nbsp;</td></tr>
+    <tr><td class="px" style="padding:32px 40px 4px;" dir="ltr" align="${align}">${logo}</td></tr>
+    <tr><td class="px" dir="${dir}" style="padding:20px 40px 40px;font-family:${font};color:#FFFFFF;text-align:${align};">
+      ${inner}
+    </td></tr>
+  </table>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+    <tr><td dir="${dir}" style="padding:22px 24px;font-family:${font};font-size:12px;line-height:1.7;color:#7C7C85;text-align:center;">
+      ${T[lang].footer}
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>`;
+}
+
+const h1 = (s: string, font: string) =>
+  `<h1 class="h1" style="margin:0 0 12px;font-family:${font};font-size:34px;line-height:1.15;font-weight:900;color:#FFFFFF;letter-spacing:-0.5px;">${s}</h1>`;
+const para = (s: string, color = '#A6A6AE') =>
+  `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:${color};">${s}</p>`;
+const headFont = (lang: string) => (lang === 'ar' ? "'Cairo',Tahoma,Arial,sans-serif" : "'Archivo','Arial Black',Arial,sans-serif");
+
+function proChip(label = 'PRO') {
+  return `<span style="display:inline-block;padding:6px 12px;border-radius:999px;background:#F107A3;background-image:${GRAD};color:#FFFFFF;font:900 12px/1 Arial,sans-serif;letter-spacing:3px;">✦ ${label}</span>`;
+}
+
+function dots(count: number) {
+  const cells = Array.from({ length: GOAL }, (_, i) => {
+    const on = i < count;
+    const style = on
+      ? `background:#F107A3;background-image:${GRAD};color:#FFFFFF;border:2px solid #F107A3;`
+      : 'background:#050505;color:#5B5B63;border:2px solid #2A2A2E;';
+    return `<td align="center" style="padding:0 4px;"><div style="width:36px;height:36px;border-radius:50%;${style}font:800 15px/36px Arial,sans-serif;text-align:center;">${on ? '✓' : i + 1}</div></td>`;
+  }).join('');
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 10px;" dir="ltr"><tr>${cells}</tr></table>`;
+}
+
+function button(href: string, label: string) {
+  return `<a href="${href}" style="display:inline-block;padding:15px 26px;border-radius:14px;background:#F107A3;background-image:${GRAD};color:#FFFFFF;font:800 16px Arial,sans-serif;text-decoration:none;">${label}</a>`;
+}
+
+const proTitleFor = (c: Ctx) => (c.type === 'employer' ? T[c.lang].proTitle : T[c.lang].proTitleWork);
+const proTextFor = (c: Ctx) => (c.type === 'employer' ? T[c.lang].proTextHire : T[c.lang].proTextWork + ' ' + T[c.lang].worthWork);
+
+function proBlock(c: Ctx, title: string, text: string) {
+  const t = T[c.lang];
+  return `
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#7B2FF7"
+  style="margin:28px 0 0;border-radius:20px;background:#7B2FF7;background-image:linear-gradient(120deg,#7B2FF7 0%,#F107A3 55%,#FF8A00 100%);">
+<tr><td style="padding:2px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0B0B0D" style="border-radius:18px;background:#0B0B0D;">
+  <tr><td style="padding:26px 24px;">
+    ${proChip(c.count >= GOAL ? `PRO · ${t.unlocked}` : 'PRO')}
+    <h2 style="margin:16px 0 8px;font-family:${headFont(c.lang)};font-size:22px;line-height:1.25;font-weight:900;color:#FFFFFF;">${title}</h2>
+    <p style="margin:0;font-size:15px;line-height:1.6;color:#A6A6AE;">${text}</p>
+    ${dots(c.count)}
+    <p style="margin:0;font-size:14px;font-weight:700;color:#FFFFFF;">${fill(t.progress, { n: Math.min(c.count, GOAL) })}</p>
+  </td></tr>
+  </table>
+</td></tr>
+</table>` + shareBlock(c);
+}
+
+function shareBlock(c: Ctx) {
+  const t = T[c.lang];
+  const l = links(c);
+  return `
+<p style="margin:28px 0 8px;font-size:13px;font-weight:700;color:#7C7C85;">${t.yourLink}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#050505" style="border:1px solid #2A2A2E;border-radius:12px;background:#050505;">
+  <tr><td dir="ltr" style="padding:14px 16px;font:600 15px 'Courier New',monospace;color:#FFFFFF;word-break:break-all;"><a href="${l.invite}" style="color:#FFFFFF;text-decoration:none;">${l.invite.replace(/^https?:\/\//, '')}</a></td></tr>
+</table>
+<p style="margin:10px 0 0;font-size:13px;color:#7C7C85;">${t.yourCode}: <b dir="ltr" style="color:#FFFFFF;font-family:'Courier New',monospace;letter-spacing:2px;">${c.code}</b></p>
+<p style="margin:16px 0 0;padding:12px 14px;border-radius:12px;background:#17171A;border:1px solid #2A2A2E;font-size:14px;line-height:1.5;color:#FFFFFF;">✦ ${c.type === 'employer' ? t.tipHire : t.tipWork}</p>
+<div style="margin:20px 0 0;">${button(l.wa, t.shareWa)}</div>
+<p style="margin:18px 0 0;font-size:14px;"><a href="${l.track}" style="color:#F107A3;font-weight:700;">${t.track} →</a></p>`;
+}
+
 function welcomeEmail(c: Ctx): Mail {
-  const w = W[c.lang], l = links(c), hire = c.type === 'employer';
-  const { html, text } = letter(c.lang, [w.hi(firstName(c)), hire ? w.welcomeHire : w.welcomeWork, w.yourLink, { link: l.invite },
-    w.yourCode, { code: c.code }, hire ? w.perkHire : w.perkWork, w.seeWho, { link: l.track }]);
-  return { subject: hire ? w.welcomeSubjHire(c.company ?? '') : w.welcomeSubjWork, html, text };
+  const t = T[c.lang];
+  const hire = c.type === 'employer';
+  const first = c.name.split(/\s+/)[0];
+  const hello = hire ? fill(t.helloHire, { company: esc(c.company ?? '') }) : fill(t.helloWork, { name: esc(first) });
+  const subject = hire ? fill(t.welcomeHireSubject, { company: c.company ?? '' }) : t.welcomeWorkSubject;
+  const inner = h1(hello, headFont(c.lang)) + para(hire ? t.introHire : t.introWork) +
+    proBlock(c, proTitleFor(c), proTextFor(c));
+  const l = links(c);
+  const text = [
+    hire ? fill(t.helloHire, { company: c.company ?? '' }) : fill(t.helloWork, { name: first }),
+    hire ? t.introHire : t.introWork, '',
+    proTitleFor(c), proTextFor(c), '', hire ? t.tipHire : t.tipWork, '',
+    `${t.yourLink}: ${l.invite}`, `${t.yourCode}: ${c.code}`, `${t.track}: ${l.track}`,
+  ].join('\n');
+  return { subject, html: shell(c.lang, t.pre, inner), text };
 }
+
 function linkEmail(c: Ctx): Mail {
-  const w = W[c.lang], l = links(c), hire = c.type === 'employer';
-  const { html, text } = letter(c.lang, [w.hi(firstName(c)), w.linkIntro, { link: l.invite }, w.yourCode, { code: c.code }, hire ? w.perkHire : w.perkWork, w.seeWho, { link: l.track }]);
-  return { subject: w.linkSubj, html, text };
+  const t = T[c.lang];
+  const inner = h1(t.linkHello, headFont(c.lang)) + para(t.linkText) +
+    proBlock(c, proTitleFor(c), proTextFor(c));
+  const l = links(c);
+  return {
+    subject: t.linkSubject,
+    html: shell(c.lang, t.linkText, inner),
+    text: `${t.linkHello}\n${t.linkText}\n\n${t.yourLink}: ${l.invite}\n${t.yourCode}: ${c.code}\n${t.track}: ${l.track}`,
+  };
 }
+
 function progressEmail(c: Ctx): Mail {
-  const w = W[c.lang], l = links(c);
-  const { html, text } = letter(c.lang, [w.hi(firstName(c)), w.prog(c.count, GOAL - c.count), w.seeWho, { link: l.track }]);
-  return { subject: w.progSubj(c.count), html, text };
+  const t = T[c.lang];
+  const left = GOAL - c.count;
+  const hello = fill(t.progressHello, { n: c.count, left });
+  const body = fill(t.progressText, { left });
+  const inner = h1(hello, headFont(c.lang)) + para(body) + proBlock(c, proTitleFor(c), proTextFor(c));
+  const l = links(c);
+  return {
+    subject: fill(t.progressSubject, { n: c.count }),
+    html: shell(c.lang, body, inner),
+    text: `${hello}\n${body}\n\n${t.yourLink}: ${l.invite}\n${t.track}: ${l.track}`,
+  };
 }
+
 function unlockEmail(c: Ctx): Mail {
-  const w = W[c.lang], l = links(c);
-  const { html, text } = letter(c.lang, [w.hi(firstName(c)), w.unlock, w.unlockMore, { link: l.invite }]);
-  return { subject: w.unlockSubj, html, text };
+  const t = T[c.lang];
+  const hero = `
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#7B2FF7"
+  style="margin:0 0 24px;border-radius:22px;background:#7B2FF7;background-image:linear-gradient(120deg,#7B2FF7 0%,#F107A3 55%,#FF8A00 100%);">
+<tr><td style="padding:2px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0B0B0D" style="border-radius:20px;background:#0B0B0D;">
+  <tr><td align="center" style="padding:34px 20px;">
+    ${proChip()}
+    <div dir="ltr" style="margin:18px 0 4px;font:900 44px/1 'Archivo','Arial Black',Arial,sans-serif;color:#FFFFFF;letter-spacing:-1px;">wantd <span style="color:#F107A3;">Pro</span></div>
+    <div style="font:700 15px Arial,sans-serif;color:#A6A6AE;letter-spacing:1px;">${c.type === 'employer' ? t.proMonths : t.proMonthsWork}</div>
+  </td></tr>
+  </table>
+</td></tr>
+</table>`;
+  const inner = hero + h1(t.unlockHello, headFont(c.lang)) + para(t.unlockText) + para(t.unlockMore) + shareBlock(c);
+  const l = links(c);
+  return {
+    subject: t.unlockSubject,
+    html: shell(c.lang, t.unlockText, inner),
+    text: `${t.unlockHello}\n${t.unlockText}\n${t.unlockMore}\n\n${t.yourLink}: ${l.invite}`,
+  };
 }
 
 // Exported only so the templates can be previewed locally; Supabase ignores this.
