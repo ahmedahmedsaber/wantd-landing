@@ -3,7 +3,7 @@
 // POST  ?action=signup  (multipart/form-data)  save a sign-up, email the invite link,
 //                                              notify the referrer (progress / Pro unlocked)
 // POST  ?action=resend  (JSON {email, lang})   "Email me my invite link" (always answers ok)
-// POST  ?action=track   (JSON text)            anonymous analytics: visitors, sessions, events
+// POST  ?action=v       (JSON text)            anonymous analytics: visitors, sessions, events (alias: track)
 // GET   ?token=…                               private progress for "My invites"
 //
 // Secrets (Dashboard → Edge Functions → Secrets):
@@ -45,7 +45,8 @@ Deno.serve(async (req) => {
   try {
     if (req.method === 'GET') return await status(url.searchParams.get('token') ?? '');
     if (req.method !== 'POST') return json({ error: 'method' }, 405);
-    if (action === 'track') return await track(req);
+    // 'v' is the current name; 'track' kept for old cached pages. (Ad blockers block URLs containing "track".)
+    if (action === 'v' || action === 'track') return await track(req);
     if (action === 'resend') return await resend(req);
     return await signup(req);
   } catch (e) {

@@ -344,7 +344,7 @@
     function flush(beacon) {
       if (off || !queue.length) return;
       var body = JSON.stringify({ vid: vid, sid: sid, events: queue.splice(0, 25), ctx: ctx() });
-      var url = FN_URL + '?action=track';
+      var url = FN_URL + '?action=v'; // neutral name: ad blockers block URLs containing "track"
       if (beacon && navigator.sendBeacon) { navigator.sendBeacon(url, new Blob([body], { type: 'text/plain' })); return; }
       fetch(url, { method: 'POST', body: body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(function () {});
     }
