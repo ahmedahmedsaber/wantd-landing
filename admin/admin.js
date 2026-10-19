@@ -322,9 +322,10 @@
   setInterval(pollLive, 15000);
 
   /* ------------------------------------------------------------------
-     3D globe (globe.gl): dotted hex countries, Egypt highlighted,
-     violet columns = visitors, pink labels = sign-ups, green rings = live.
-     Drag to spin, scroll / pinch to zoom.
+     3D globe (globe.gl). Map tab: heat map / hexagons / columns, weighted
+     by visitors or sign-ups, animated invite arcs, live rings, city labels.
+     Live tab: same globe with live visitors only.
+     Drag to spin, scroll / pinch to zoom (the heat map sharpens as you zoom).
      ------------------------------------------------------------------ */
   var globes = {};
   var countriesP = null;
@@ -346,6 +347,23 @@
   }
   var isEgypt = function (f) { return f.properties && f.properties.ADM0_A3 === 'EGY'; };
 
+  // Sequential ramp for density: one hue (brand pink), dim → bright → near-white at the peak.
+  var HEAT = [[0, [72, 6, 52, 0]], [0.06, [72, 6, 52, 0]], [0.18, [110, 8, 78, 0.55]], [0.45, [190, 10, 130, 0.85]], [0.75, [241, 7, 163, 0.95]], [1, [255, 196, 232, 1]]];
+  function heatColor(t) {
+    t = Math.max(0, Math.min(1, t || 0));
+    for (var i = 1; i < HEAT.length; i++) {
+      if (t <= HEAT[i][0]) {
+        var a = HEAT[i - 1], b = HEAT[i], k = (t - a[0]) / (b[0] - a[0]);
+        var c = a[1].map(function (v, j) { return v + (b[1][j] - v) * k; });
+        return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + c[3].toFixed(3) + ')';
+      }
+    }
+    return 'rgb(255,196,232)';
+  }
+  function legendGradient() {
+    return 'linear-gradient(90deg,' + [0.05, 0.25, 0.5, 0.75, 1].map(heatColor).join(',') + ')';
+  }
+
   function makeGlobe(id) {
     if (id in globes) return globes[id];
     if (!window.Globe) return null;
@@ -359,56 +377,88 @@
       globes[id] = null;
       return null;
     }
+    g.__dots = 'rgba(166, 140, 255, .34)';
     g.backgroundColor('rgba(0,0,0,0)')
       .showAtmosphere(true).atmosphereColor('#8C5CF5').atmosphereAltitude(0.2)
-      .hexPolygonResolution(3).hexPolygonMargin(0.4).hexPolygonUseDots(true)
-      .hexPolygonColor(function (f) { return isEgypt(f) ? '#F107A3' : 'rgba(166, 140, 255, .34)'; })
+      .hexPolygonResolution(3).hexPolygonMargin(0.4).hexPolygonUseDots(true).hexPolygonAltitude(0.004)
+      .hexPolygonColor(function (f) { return isEgypt(f) ? '#F107A3' : g.__dots; })
       .hexPolygonLabel(function (f) { return tip([f.properties && (f.properties.ADMIN || f.properties.NAME)]); })
-      // visitors: columns
+      // columns (and live points)
       .pointLat('lat').pointLng('lon').pointColor(function (d) { return d._c || C.visitors; })
       .pointRadius(function (d) { return d._r; }).pointAltitude(function (d) { return d._alt; })
-      .pointsMerge(false).pointsTransitionDuration(800)
-      .pointLabel(function (d) { return d._tip ? tip(d._tip) : tip([d.city + (d.country ? ', ' + d.country : ''), fmt.n(d.visitors) + ' visitors · ' + fmt.n(d.sessions) + ' visits', fmt.n(d.signups) + ' signed up']); })
-      .onPointClick(function (d) { g.pointOfView({ lat: d.lat, lng: d.lon, altitude: 0.35 }, 1000); })
-      // sign-ups: labels with a pink dot
-      .labelLat('lat').labelLng('lon').labelText(function (d) { return d.city + ' · ' + fmt.n(d.signups); })
-      .labelColor(function () { return C.work; }).labelDotRadius(0.35).labelSize(0.55).labelAltitude(0.012)
-      .labelResolution(2)
-      .labelLabel(function (d) { return tip([d.city, fmt.n(d.signups) + ' signed up']); })
-      // live: pulsing rings
+      .pointsMerge(false).pointsTransitionDuration(700)
+      .pointLabel(function (d) { return d._tip ? tip(d._tip) : areaTip(d); })
+      .onPointClick(function (d) { flyTo(g, d.lat, d.lon, 0.35); })
+      // heat map
+      .heatmapPoints(function (d) { return d; }).heatmapPointLat('lat').heatmapPointLng('lon')
+      .heatmapColorFn(function () { return heatColor; }).heatmapColorSaturation(1.8)
+      .heatmapBaseAltitude(0.0008).heatmapTopAltitude(0.09).heatmapsTransitionDuration(600)
+      // hexagons
+      .hexBinPointLat('lat').hexBinPointLng('lon').hexBinResolution(4).hexMargin(0.18).hexBinMerge(false)
+      .hexTransitionDuration(700)
+      .onHexClick(function (d) { flyTo(g, d.points[0].lat, d.points[0].lon, 0.35); })
+      // labels
+      .labelLat('lat').labelLng('lon').labelText(function (d) { return d._label; })
+      .labelColor(function () { return 'rgba(255,255,255,.92)'; }).labelDotRadius(0.28).labelSize(function (d) { return d._size || 0.55; })
+      .labelAltitude(0.015).labelResolution(2).labelIncludeDot(true)
+      .labelLabel(function (d) { return areaTip(d); })
+      // country outlines (used instead of the dot pattern when zoomed in close)
+      .polygonCapColor(function () { return 'rgba(0,0,0,0)'; }).polygonSideColor(function () { return 'rgba(0,0,0,0)'; })
+      .polygonStrokeColor(function (f) { return isEgypt(f) ? 'rgba(241, 7, 163, .85)' : 'rgba(166, 140, 255, .4)'; })
+      .polygonAltitude(0.0015).polygonsTransitionDuration(0)
+      // live
       .ringLat('lat').ringLng('lon')
       .ringColor(function () { return function (t) { return 'rgba(61, 220, 151, ' + (1 - t) + ')'; }; })
-      .ringMaxRadius(3).ringPropagationSpeed(1.8).ringRepeatPeriod(1000);
+      .ringMaxRadius(3).ringPropagationSpeed(1.8).ringRepeatPeriod(1000)
+      // invite arcs
+      .arcStartLat('from_lat').arcStartLng('from_lon').arcEndLat('to_lat').arcEndLng('to_lon')
+      .arcColor(function () { return ['rgba(140, 92, 245, .95)', 'rgba(241, 7, 163, .95)']; })
+      .arcStroke(function (d) { return 0.35 + Math.sqrt(d.invites) * 0.25; })
+      .arcDashLength(0.45).arcDashGap(0.25).arcDashAnimateTime(2200).arcAltitudeAutoScale(0.45)
+      .arcLabel(function (d) { return tip([d.from_city + ' → ' + d.to_city, fmt.n(d.invites) + ' joined through an invite']); });
 
     var mat = g.globeMaterial();
     if (mat && mat.color) { mat.color.set('#0b0b0f'); if (mat.emissive) mat.emissive.set('#140a24'); mat.shininess = 0; }
     var ctl = g.controls();
     ctl.autoRotate = true; ctl.autoRotateSpeed = 0.35; ctl.enableDamping = true;
-    ctl.minDistance = 101.5; ctl.maxDistance = 520; ctl.zoomSpeed = 0.8;
+    ctl.minDistance = 101.2; ctl.maxDistance = 520; ctl.zoomSpeed = 0.8;
     el.addEventListener('pointerdown', function () { ctl.autoRotate = false; });
 
     var size = function () { g.width(el.clientWidth).height(el.clientHeight); };
     size();
     if (window.ResizeObserver) new ResizeObserver(size).observe(el);
-    g.pointOfView({ lat: 27.5, lng: 30.8, altitude: id === 'map' ? 1.35 : 1.15 }, 0);
-    loadCountries().then(function (f) { g.hexPolygonsData(f); });
+    g.pointOfView(id === 'map' ? { lat: 28.6, lng: 31.0, altitude: 0.95 } : { lat: 27.5, lng: 30.8, altitude: 1.15 }, 0);
+    loadCountries().then(function (f) { g.__countries = f; g.hexPolygonsData(f); });
+
+    // Zoom-dependent detail (heat smoothing, hexagon size, labels) is applied after the camera settles.
+    var zt;
+    g.__alt = id === 'map' ? 0.95 : 1.15;
+    // Watch the camera height (covers scroll, pinch and animated fly-tos, which don't fire control events).
+    setInterval(function () {
+      if (!el.offsetParent) return; // tab hidden
+      var alt = g.pointOfView().altitude;
+      if (Math.abs(alt - g.__alt) / g.__alt < 0.04) return;
+      g.__alt = alt;
+      clearTimeout(zt);
+      zt = setTimeout(function () { if (g.__onZoom) g.__onZoom(g.__alt); }, 200);
+    }, 300);
 
     globes[id] = g;
     return g;
   }
-
-  function globeData(g, pts, live, layers) {
-    layers = layers || { visitors: true, signups: true, live: true };
-    var max = Math.max.apply(null, pts.map(function (p) { return p.visitors; }).concat([1]));
-    pts.forEach(function (p) {
-      p._alt = 0.015 + 0.35 * Math.sqrt(p.visitors / max);
-      p._r = 0.25 + 0.5 * Math.sqrt(p.visitors / max);
-    });
-    g.pointsData(layers.visitors ? pts : []);
-    g.labelsData(layers.signups ? pts.filter(function (p) { return p.signups > 0; }) : []);
-    g.ringsData(layers.live ? live.filter(function (s) { return s.lat != null; }) : []);
-  }
+  // Heat smoothing in degrees, in coarse steps. globe.gl computes the density over the whole sphere,
+  // so very small bandwidths get expensive; close-up detail comes from hexagons and dots instead.
+  function bandwidthFor(alt) { return alt > 1.6 ? 3 : alt > 1 ? 2 : alt > 0.55 ? 1.3 : 0.9; }
+  // Hexagon size follows the zoom: H3 res 3 ≈ 60 km … res 6 ≈ 3 km across.
+  function hexResFor(alt) { return alt > 1.4 ? 3 : alt > 0.6 ? 4 : alt > 0.25 ? 5 : 6; }
   function flyTo(g, lat, lng, altitude) { if (g) g.pointOfView({ lat: lat, lng: lng, altitude: altitude }, 1200); }
+
+  function areaTip(d) {
+    if (!d || d.visitors == null) return '';
+    return tip([d.city + (d.country && d.country !== 'Egypt' ? ', ' + d.country : ''),
+      fmt.n(d.visitors) + ' visitors · ' + fmt.n(d.sessions || 0) + ' visits',
+      fmt.n(d.signups) + ' signed up · ' + fmt.pct(d.signups, d.visitors) + ' conversion']);
+  }
 
   var liveTimer;
   loaders.live = async function () {
@@ -459,11 +509,120 @@
   /* ------------------------------------------------------------------
      Map
      ------------------------------------------------------------------ */
-  var geoCache = { pts: [], live: [] };
-  function mapLayers() { return { visitors: $('#layer-visitors').checked, signups: $('#layer-signups').checked, live: $('#layer-live').checked }; }
-  ['visitors', 'signups', 'live'].forEach(function (n) {
-    $('#layer-' + n).addEventListener('change', function () { var g = globes.map; if (g) globeData(g, geoCache.pts, geoCache.live, mapLayers()); });
-  });
+  var geo = { pts: [], live: [], arcs: [] };
+  var mapState = { mode: 'heat', metric: 'visitors' };
+  function metricOf(d) { return mapState.metric === 'signups' ? d.signups : d.visitors; }
+
+  function drawGlobe() {
+    var g = globes.map;
+    if (!g) return;
+    var pts = geo.pts.filter(function (p) { return metricOf(p) > 0; });
+    var max = Math.max.apply(null, pts.map(metricOf).concat([1]));
+    var mode = mapState.mode;
+    var showArcs = $('#layer-arcs').checked, showLive = $('#layer-live').checked, showLabels = $('#layer-labels').checked;
+
+    // Dim the country dots when the data layer should stand out.
+    var dotC = mode === 'columns' ? 'rgba(166, 140, 255, .34)' : 'rgba(166, 140, 255, .16)';
+    g.hexPolygonColor(function (f) { return isEgypt(f) ? (mode === 'columns' ? '#F107A3' : 'rgba(241, 7, 163, .45)') : dotC; });
+
+    // Heat map
+    var alt = g.__alt || 0.95;
+    var close = alt < 0.45;
+    var hf = Math.min(1, alt / 0.9); // keep 3D heights below the camera when zoomed in
+    if (g.__countries && close !== g.__outlines) {
+      g.__outlines = close;
+      g.hexPolygonsData(close ? [] : g.__countries);
+      g.polygonsData(close ? g.__countries : []);
+    }
+    g.__bw = bandwidthFor(alt);
+    g.heatmapPointWeight(function (d) { return metricOf(d); }).heatmapBandwidth(g.__bw).heatmapTopAltitude(0.09 * hf);
+    // Up close the heat blob would cover a whole city, so it hands over to per-area glowing dots.
+    g.heatmapsData(mode === 'heat' && !close && pts.length ? [pts] : []);
+
+    // Hexagons (3D bins; height and colour = total in the bin)
+    var bins = {};
+    pts.forEach(function (p) { var k = Math.round(p.lat * 4) + ',' + Math.round(p.lon * 4); bins[k] = (bins[k] || 0) + metricOf(p); });
+    var maxBin = Math.max.apply(null, Object.keys(bins).map(function (k) { return bins[k]; }).concat([1]));
+    g.__res = hexResFor(alt);
+    g.hexBinResolution(g.__res).hexBinPointWeight(function (d) { return metricOf(d); })
+      .hexAltitude(function (d) { return (0.008 + 0.3 * Math.sqrt(d.sumWeight / maxBin)) * hf; })
+      .hexTopColor(function (d) { return heatColor(0.25 + 0.75 * Math.sqrt(d.sumWeight / maxBin)); })
+      .hexSideColor(function (d) { return heatColor(0.15 + 0.6 * Math.sqrt(d.sumWeight / maxBin)); })
+      .hexLabel(function (d) {
+        var v = d.points.reduce(function (a, p) { return a + p.visitors; }, 0), s = d.points.reduce(function (a, p) { return a + p.signups; }, 0);
+        var names = d.points.map(function (p) { return p.city; }).filter(function (x, i, arr) { return arr.indexOf(x) === i; }).slice(0, 4).join(', ');
+        return tip([names, fmt.n(v) + ' visitors', fmt.n(s) + ' signed up · ' + fmt.pct(s, v) + ' conversion']);
+      });
+    g.hexBinPointsData(mode === 'hex' ? pts : []);
+
+    // Columns
+    var cols = pts.map(function (p) {
+      return Object.assign({}, p, { _alt: (0.012 + 0.38 * Math.sqrt(metricOf(p) / max)) * hf, _r: (0.22 + 0.45 * Math.sqrt(metricOf(p) / max)) * Math.max(0.15, hf),
+        _c: mapState.metric === 'signups' ? C.work : C.visitors });
+    });
+
+    // Live visitors: rings + small green points
+    var live = showLive ? geo.live.filter(function (s) { return s.lat != null; }) : [];
+    var livePts = live.map(function (s) {
+      return { lat: s.lat, lon: s.lon, _alt: 0.03 * hf, _r: 0.32 * Math.max(0.12, hf), _c: '#3DDC97',
+        _tip: [where(s), (s.device || '') + ' · ' + (s.browser || ''), (MODE[s.mode] || '') + ' · on site ' + fmt.dur((Date.now() - new Date(s.started_at)) / 1000)] };
+    });
+    // Close-up detail in heat mode: a glowing dot per area once you zoom in.
+    var dots = mode === 'heat' && alt < 0.7 ? pts.map(function (p) {
+      var t = Math.sqrt(metricOf(p) / max);
+      return Object.assign({}, p, { _alt: 0.006, _r: Math.max(0.015, alt * (close ? 0.11 : 0.12)) * (0.6 + 1.4 * t), _c: heatColor(0.45 + 0.55 * t) });
+    }) : [];
+    g.ringMaxRadius(3 * Math.max(0.1, hf)).ringsData(live);
+    g.pointsData((mode === 'columns' ? cols : dots).concat(livePts));
+
+    // Labels for the top areas
+    // Labels shrink as you zoom in (sizes are in degrees) and more areas get one.
+    var labelSize = Math.max(0.03, Math.min(0.7, alt * 0.55));
+    var topN = alt > 1 ? 5 : alt > 0.45 ? 9 : alt > 0.2 ? 16 : 40;
+    // Greedy de-overlap: the busiest area in a spot keeps its label.
+    var sep = labelSize * 4.5, top = [];
+    pts.slice().sort(function (a, b) { return metricOf(b) - metricOf(a); }).forEach(function (p) {
+      if (top.length >= topN) return;
+      var clash = top.some(function (q) { return Math.abs(q.lat - p.lat) < sep * 0.5 && Math.abs(q.lon - p.lon) < sep * 1.6; });
+      if (!clash) top.push(Object.assign({}, p, { _label: p.city + ' ' + fmt.n(metricOf(p)), _size: labelSize * (top.length < 3 ? 1.1 : 0.9) }));
+    });
+    g.labelDotRadius(labelSize * 0.45).labelAltitude(mode === 'heat' && !close ? 0.1 * hf : mode === 'columns' ? 0.02 : 0.012);
+    g.labelsData(showLabels ? top : []);
+
+    // Invite arcs (different places only; same-city invites are listed in the side panel)
+    g.arcStroke(function (d) { return (0.35 + Math.sqrt(d.invites) * 0.25) * Math.max(0.08, hf); });
+    g.arcsData(showArcs ? geo.arcs.filter(function (a) { return a.from_lat !== a.to_lat || a.from_lon !== a.to_lon; }) : []);
+
+    g.__close = alt < 0.7;
+    g.__lastLabelAlt = alt;
+
+    // Legend
+    var lg = $('#globe-legend');
+    lg.hidden = mode === 'columns';
+    $('#legend-title').textContent = mapState.metric === 'signups' ? 'Sign-ups' : 'Visitors';
+    $('#legend-bar').style.background = legendGradient();
+    $('#legend-max').textContent = fmt.n(mode === 'hex' ? maxBin : max);
+  }
+
+  function segInit(id, key) {
+    $$('#' + id + ' button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $$('#' + id + ' button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+        mapState[key] = b.getAttribute('data-v');
+        drawGlobe();
+      });
+    });
+  }
+  function onMapZoom(alt) {
+    var g = globes.map;
+    if (!g) return;
+    if (bandwidthFor(alt) !== g.__bw || hexResFor(alt) !== g.__res || (alt < 0.7) !== g.__close || g.__lastLabelAlt == null || Math.abs(Math.log(alt / g.__lastLabelAlt)) > 0.35) {
+      drawGlobe();
+    }
+  }
+  segInit('map-mode', 'mode');
+  segInit('map-metric', 'metric');
+  ['arcs', 'live', 'labels'].forEach(function (n) { $('#layer-' + n).addEventListener('change', drawGlobe); });
   $$('[data-fly]').forEach(function (b) {
     b.addEventListener('click', function () {
       var v = b.getAttribute('data-fly').split(',').map(Number);
@@ -473,30 +632,69 @@
 
   loaders.map = async function () {
     var r = range();
-    var res = await Promise.all([sb.rpc('admin_geo', { p_from: r.from, p_to: r.to }), sb.rpc('admin_live')]);
+    var res = await Promise.all([
+      sb.rpc('admin_geo', { p_from: r.from, p_to: r.to }),
+      sb.rpc('admin_live'),
+      sb.rpc('admin_invite_arcs', { p_from: r.from, p_to: r.to })
+    ]);
     if (res[0].error) throw res[0].error;
-    var pts = res[0].data || [];
     var live = (res[1].data && res[1].data.sessions) || [];
     setLive(live.length);
-    geoCache = { pts: pts, live: live };
-    var g = makeGlobe('map');
-    if (g) globeData(g, pts, live, mapLayers());
 
-    var tb = clear($('#geo-table tbody'));
+    // Merge rows for the same place (the query groups by rounded coordinates + city).
+    var byPlace = {};
+    (res[0].data || []).forEach(function (p) {
+      var k = p.lat + ',' + p.lon;
+      if (!byPlace[k]) byPlace[k] = Object.assign({}, p);
+      else { ['visitors', 'sessions', 'signups', 'live'].forEach(function (f) { byPlace[k][f] += p[f]; }); }
+    });
+    geo = { pts: Object.keys(byPlace).map(function (k) { return byPlace[k]; }), live: live, arcs: (res[2] && res[2].data) || [] };
+    var mg = makeGlobe('map');
+    if (mg) mg.__onZoom = onMapZoom;
+    drawGlobe();
+    renderGeoSide();
+  };
+
+  function renderGeoSide() {
+    var pts = geo.pts;
     var byCity = {};
     pts.forEach(function (p) {
       var k = p.city + '|' + (p.country || '');
-      byCity[k] = byCity[k] || { city: p.city, country: p.country, visitors: 0, signups: 0, lat: p.lat, lon: p.lon };
-      byCity[k].visitors += p.visitors; byCity[k].signups += p.signups;
+      byCity[k] = byCity[k] || { city: p.city, country: p.country, visitors: 0, signups: 0, sessions: 0, lat: p.lat, lon: p.lon };
+      byCity[k].visitors += p.visitors; byCity[k].signups += p.signups; byCity[k].sessions += p.sessions;
     });
     var rows = Object.keys(byCity).map(function (k) { return byCity[k]; }).sort(function (a, b) { return b.visitors - a.visitors; });
-    if (!rows.length) tb.appendChild(h('tr', null, h('td', { colspan: 3, class: 'empty' }, 'No located visits in this range yet.')));
+    var total = rows.reduce(function (a, c) { return a + c.visitors; }, 0);
+    var countries = {}; rows.forEach(function (c) { if (c.country) countries[c.country] = 1; });
+
+    var st = clear($('#geo-stats'));
+    var stat = function (label, value) { st.appendChild(h('div', { class: 'gstat' }, h('b', null, value), h('span', null, label))); };
+    stat('countries', fmt.n(Object.keys(countries).length));
+    stat('cities', fmt.n(rows.length));
+    stat(rows[0] ? 'in ' + rows[0].city : 'top area', rows[0] ? fmt.pct(rows[0].visitors, total) : '–');
+
+    var tb = clear($('#geo-table tbody'));
+    if (!rows.length) tb.appendChild(h('tr', null, h('td', { colspan: 4, class: 'empty' }, 'No located visits in this range yet.')));
+    var maxV = rows[0] ? rows[0].visitors : 1;
     rows.forEach(function (c) {
-      tb.appendChild(h('tr', { style: 'cursor:pointer', title: 'Fly to ' + c.city, onclick: function () { flyTo(g, c.lat, c.lon, 0.3); } },
-        h('td', null, c.city + (c.country && c.country !== 'Egypt' ? ', ' + c.country : '')),
-        h('td', { class: 'num' }, fmt.n(c.visitors)), h('td', { class: 'num' }, fmt.n(c.signups))));
+      tb.appendChild(h('tr', { style: 'cursor:pointer', title: 'Fly to ' + c.city, onclick: function () { flyTo(globes.map, c.lat, c.lon, 0.3); } },
+        h('td', null, h('div', { class: 'area-name' }, c.city + (c.country && c.country !== 'Egypt' ? ', ' + c.country : '')),
+          h('div', { class: 'area-bar' }, h('i', { style: 'width:' + (c.visitors / maxV * 100) + '%' }))),
+        h('td', { class: 'num' }, fmt.n(c.visitors)),
+        h('td', { class: 'num' }, fmt.n(c.signups)),
+        h('td', { class: 'num muted' }, fmt.pct(c.signups, c.visitors))));
     });
-  };
+
+    var inv = clear($('#geo-invites'));
+    var arcs = geo.arcs.slice().sort(function (a, b) { return b.invites - a.invites; });
+    if (!arcs.length) inv.appendChild(h('li', { class: 'empty' }, 'No invites with a known location yet.'));
+    arcs.slice(0, 12).forEach(function (a) {
+      var same = a.from_lat === a.to_lat && a.from_lon === a.to_lon;
+      inv.appendChild(h('li', { onclick: function () { flyTo(globes.map, a.to_lat, a.to_lon, same ? 0.3 : 0.9); } },
+        h('span', null, same ? 'Within ' + a.from_city : a.from_city + ' → ' + a.to_city),
+        h('b', null, fmt.n(a.invites))));
+    });
+  }
 
   /* ------------------------------------------------------------------
      Sign-ups (full edit)

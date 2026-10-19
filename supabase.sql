@@ -227,6 +227,25 @@ begin
     ) x);
 end $$;
 
+-- Who invited whom, by place: inviter's city → friend's city (for the globe's arcs).
+create or replace function public.admin_invite_arcs(p_from timestamptz, p_to timestamptz)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'not authorized' using errcode = '42501'; end if;
+  return (
+    select coalesce(jsonb_agg(x), '[]') from (
+      select round(vs.lat::numeric, 2) as from_lat, round(vs.lon::numeric, 2) as from_lon, coalesce(vs.city, vs.country) as from_city,
+             round(vr.lat::numeric, 2) as to_lat,   round(vr.lon::numeric, 2) as to_lon,   coalesce(vr.city, vr.country) as to_city,
+             count(*) as invites
+      from public.signups r
+      join public.signups s  on s.ref_code = r.referred_by
+      join public.visitors vr on vr.id = r.visitor_id
+      join public.visitors vs on vs.id = s.visitor_id
+      where r.created_at >= p_from and r.created_at < p_to and vr.lat is not null and vs.lat is not null
+      group by 1, 2, 3, 4, 5, 6
+    ) x);
+end $$;
+
 create or replace function public.admin_live()
 returns jsonb language plpgsql stable security definer set search_path = public as $$
 begin
@@ -247,8 +266,8 @@ begin
   );
 end $$;
 
-revoke all on function public.admin_overview(timestamptz, timestamptz), public.admin_geo(timestamptz, timestamptz), public.admin_live() from public, anon;
-grant execute on function public.admin_overview(timestamptz, timestamptz), public.admin_geo(timestamptz, timestamptz), public.admin_live() to authenticated;
+revoke all on function public.admin_overview(timestamptz, timestamptz), public.admin_geo(timestamptz, timestamptz), public.admin_invite_arcs(timestamptz, timestamptz), public.admin_live() from public, anon;
+grant execute on function public.admin_overview(timestamptz, timestamptz), public.admin_geo(timestamptz, timestamptz), public.admin_invite_arcs(timestamptz, timestamptz), public.admin_live() to authenticated;
 
 -- =============================================================================
 -- 6. Convenience views (Table Editor; admins only)

@@ -160,16 +160,44 @@ input[type="search"] { max-width: 360px; }
 }
 .globe:active { cursor: grabbing; }
 .small-globe { height: 380px; }
-.big-globe { height: 620px; }
-.map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; margin-bottom: 10px; }
-.map-side { display: flex; flex-direction: column; gap: 8px; max-height: 620px; overflow: auto; }
-.map-side h3 { font-size: 14px; }
+.big-globe { height: 660px; }
+.globe-wrap { position: relative; min-width: 0; }
+.globe-legend {
+  position: absolute; left: 14px; bottom: 44px; width: 220px; padding: 10px 12px; border-radius: 12px;
+  background: rgba(15, 15, 16, .82); border: 1px solid var(--line); backdrop-filter: blur(8px); font-size: 12px; color: var(--muted);
+  pointer-events: none;
+}
+.globe-legend > span { font-weight: 800; color: var(--fg); }
+.legend-bar { height: 8px; border-radius: 4px; margin: 6px 0 4px; }
+.legend-scale { display: flex; justify-content: space-between; }
+.legend-scale b { color: var(--fg); }
+.globe-hint { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 12px; color: var(--dim); pointer-events: none; margin: 0; }
+.map-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+.seg button { font: inherit; font-weight: 700; font-size: 13px; color: var(--muted); background: none; border: 0; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+.seg button:hover { color: var(--fg); }
+.seg button[aria-pressed="true"] { color: #fff; background: var(--grad); }
+.map-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; margin-bottom: 10px; }
+.map-side { display: flex; flex-direction: column; gap: 10px; max-height: 660px; overflow: auto; }
+.map-side h3 { font-size: 14px; margin-top: 4px; }
+.geo-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gstat { display: flex; flex-direction: column; padding: 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+.gstat b { font-family: var(--display); font-size: 20px; font-weight: 900; }
+.gstat span { font-size: 11.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.area-name { font-weight: 600; }
+.area-bar { height: 3px; border-radius: 2px; background: var(--surface-2); margin-top: 4px; }
+.area-bar i { display: block; height: 100%; border-radius: 2px; background: #F107A3; }
+.geo-invites { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.geo-invites li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; cursor: pointer; }
+.geo-invites li:hover { border-color: var(--line-hover); }
+.geo-invites li.empty { cursor: default; border-style: dashed; }
 .map-toggles { display: flex; gap: 14px; flex-wrap: wrap; }
 .map-toggles label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; }
-.fly { display: flex; gap: 6px; margin-inline-end: auto; margin-inline-start: 12px; }
+.fly { display: flex; gap: 6px; margin-inline-start: auto; }
 .fly .btn { min-height: 32px; padding: 4px 12px; font-size: 12.5px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .dot.ring { background: transparent; border: 2px solid; }
+.dot.arc { width: 16px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #8C5CF5, #F107A3); }
 .globe-tip { background: rgba(23, 23, 26, .95); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font: 13px/1.45 var(--body); color: var(--muted); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
 .globe-tip b { color: var(--fg); display: block; }
 
@@ -203,7 +231,8 @@ input[type="search"] { max-width: 360px; }
   .grid.two, .grid.three { grid-template-columns: 1fr; }
   .view, .top, .tabs { padding-inline: 12px; }
   .ed-grid { grid-template-columns: 1fr; }
-  .big-globe { height: 440px; }
+  .big-globe { height: 460px; }
+  .fly { margin-inline-start: 0; }
   .who { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

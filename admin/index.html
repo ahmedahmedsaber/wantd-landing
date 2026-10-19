@@ -123,27 +123,47 @@
   <!-- MAP -->
   <section class="view" data-view="map" hidden>
     <div class="panel map-panel">
-      <div class="panel-head">
-        <h2>Where visitors are</h2>
-        <div class="fly">
-          <button class="btn ghost" type="button" data-fly="20,15,2.4">World</button>
-          <button class="btn ghost" type="button" data-fly="26.8,30.8,1.1">Egypt</button>
-          <button class="btn ghost" type="button" data-fly="30.04,31.24,0.3">Cairo</button>
+      <div class="map-controls">
+        <div class="seg" id="map-mode" role="group" aria-label="View">
+          <button type="button" data-v="heat" aria-pressed="true">Heat map</button>
+          <button type="button" data-v="hex" aria-pressed="false">Hexagons</button>
+          <button type="button" data-v="columns" aria-pressed="false">Columns</button>
+        </div>
+        <div class="seg" id="map-metric" role="group" aria-label="Measure">
+          <button type="button" data-v="visitors" aria-pressed="true">Visitors</button>
+          <button type="button" data-v="signups" aria-pressed="false">Sign-ups</button>
         </div>
         <div class="map-toggles">
-          <label><input type="checkbox" id="layer-visitors" checked> <i class="dot" style="background:var(--c-visitors)"></i>Visitors (column height)</label>
-          <label><input type="checkbox" id="layer-signups" checked> <i class="dot ring" style="border-color:var(--c-work)"></i>Sign-ups</label>
+          <label><input type="checkbox" id="layer-arcs" checked> <i class="dot arc"></i>Invite arcs</label>
           <label><input type="checkbox" id="layer-live" checked> <i class="dot" style="background:var(--ok)"></i>Live</label>
+          <label><input type="checkbox" id="layer-labels" checked> Labels</label>
+        </div>
+        <div class="fly">
+          <button class="btn ghost" type="button" data-fly="20,15,2.4">World</button>
+          <button class="btn ghost" type="button" data-fly="26.8,30.8,1.05">Egypt</button>
+          <button class="btn ghost" type="button" data-fly="30.04,31.24,0.22">Cairo</button>
+          <button class="btn ghost" type="button" data-fly="31.2,29.92,0.22">Alex</button>
         </div>
       </div>
       <div class="map-layout">
-        <div class="globe big-globe" id="map"></div>
-        <div class="map-side">
-          <h3>Areas</h3>
-          <div class="table-wrap"><table class="table compact" id="geo-table"><thead><tr><th>Area</th><th class="num">Visitors</th><th class="num">Sign-ups</th></tr></thead><tbody></tbody></table></div>
+        <div class="globe-wrap">
+          <div class="globe big-globe" id="map"></div>
+          <div class="globe-legend" id="globe-legend">
+            <span id="legend-title">Visitors</span>
+            <div class="legend-bar" id="legend-bar"></div>
+            <div class="legend-scale"><span>fewer</span><span>more · <b id="legend-max">0</b></span></div>
+          </div>
+          <p class="globe-hint">Drag to spin · scroll or pinch to zoom (the heat map gets sharper as you zoom) · click to fly in</p>
         </div>
+        <aside class="map-side">
+          <div class="geo-stats" id="geo-stats"></div>
+          <h3>Areas</h3>
+          <div class="table-wrap"><table class="table compact" id="geo-table"><thead><tr><th>Area</th><th class="num">Visitors</th><th class="num">Sign-ups</th><th class="num">Conv.</th></tr></thead><tbody></tbody></table></div>
+          <h3>Invites by place</h3>
+          <ul class="geo-invites" id="geo-invites"></ul>
+        </aside>
       </div>
-      <p class="muted small">Drag to spin, scroll or pinch to zoom, click a column or an area to fly there. Location is approximate (city level) and comes from the visitor's network, not GPS.</p>
+      <p class="muted small">Location is approximate: it comes from each visitor's network (usually accurate to the city or district), not GPS.</p>
     </div>
   </section>
 
