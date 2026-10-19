@@ -69,14 +69,35 @@
 
     <div class="grid two">
       <div class="panel">
-        <div class="panel-head"><h2>Unique visitors per day</h2></div>
+        <div class="panel-head"><h2 id="ch-visitors-title">Unique visitors per day</h2><span class="muted small">Cairo time</span></div>
         <div class="chart-box"><canvas id="ch-visitors" role="img" aria-label="Unique visitors per day"></canvas></div>
       </div>
       <div class="panel">
-        <div class="panel-head"><h2>Sign-ups per day</h2>
+        <div class="panel-head"><h2 id="ch-signups-title">Sign-ups per day</h2>
           <div class="legend"><span><i style="background:var(--c-work)"></i>Job seekers</span><span><i style="background:var(--c-hire)"></i>Companies</span></div>
         </div>
         <div class="chart-box"><canvas id="ch-signups" role="img" aria-label="Sign-ups per day, job seekers and companies"></canvas></div>
+      </div>
+    </div>
+
+    <div class="section-title"><h2>Time of day</h2><span class="muted small">Cairo time (UTC+2/+3) · totals for every day in the selected range</span></div>
+    <div class="kpis" id="time-kpis"></div>
+    <div class="grid two">
+      <div class="panel">
+        <div class="panel-head"><h2>Visitors by hour</h2><span class="muted small">unique visitors who arrived in each hour</span></div>
+        <div class="chart-box"><canvas id="ch-hours" role="img" aria-label="Unique visitors by hour of day"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Sign-ups by hour</h2>
+          <div class="legend"><span><i style="background:var(--c-work)"></i>Job seekers</span><span><i style="background:var(--c-hire)"></i>Companies</span></div>
+        </div>
+        <div class="chart-box"><canvas id="ch-hours-su" role="img" aria-label="Sign-ups by hour of day, job seekers and companies"></canvas></div>
+      </div>
+    </div>
+    <div class="grid two">
+      <div class="panel"><div class="panel-head"><h2>Day of the week</h2><span class="muted small">visitors · sign-ups</span></div><div id="weekdays" class="bars"></div></div>
+      <div class="panel"><div class="panel-head"><h2>Hour by hour</h2><span class="muted small">every hour of the day</span></div>
+        <div class="table-wrap hour-table-wrap"><table class="table compact" id="hour-table"><thead><tr><th>Hour</th><th class="num">Visitors</th><th class="num">Visits</th><th class="num">Sign-ups</th><th class="num">Conv.</th><th class="num">Shares</th></tr></thead><tbody></tbody></table></div>
       </div>
     </div>
 
@@ -125,8 +146,7 @@
     <div class="panel map-panel">
       <div class="map-controls">
         <div class="seg" id="map-mode" role="group" aria-label="View">
-          <button type="button" data-v="heat" aria-pressed="true">Heat map</button>
-          <button type="button" data-v="hex" aria-pressed="false">Hexagons</button>
+          <button type="button" data-v="hex" aria-pressed="true">Hexagons</button>
           <button type="button" data-v="columns" aria-pressed="false">Columns</button>
         </div>
         <div class="seg" id="map-metric" role="group" aria-label="Measure">
@@ -153,7 +173,7 @@
             <div class="legend-bar" id="legend-bar"></div>
             <div class="legend-scale"><span>fewer</span><span>more · <b id="legend-max">0</b></span></div>
           </div>
-          <p class="globe-hint">Drag to spin · scroll or pinch to zoom (the heat map gets sharper as you zoom) · click to fly in</p>
+          <p class="globe-hint">Drag to spin · scroll or pinch to zoom (hexagons get finer as you zoom) · click to fly in</p>
         </div>
         <aside class="map-side">
           <div class="geo-stats" id="geo-stats"></div>

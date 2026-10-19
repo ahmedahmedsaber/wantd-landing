@@ -179,6 +179,31 @@ begin
           (select count(*) from u where u.type = 'employer'  and (u.created_at at time zone 'Africa/Cairo')::date = g::date) as hire
         from generate_series((p_from at time zone 'Africa/Cairo')::date, (least(p_to, now()) at time zone 'Africa/Cairo')::date, interval '1 day') g
       ) d),
+    -- Hour by hour (Cairo time) for short ranges (today / last 3 days); null otherwise.
+    'hourly', case when p_to - p_from <= interval '3 days 1 hour' then (
+      select coalesce(jsonb_agg(jsonb_build_object('hour', to_char(hr.g, 'YYYY-MM-DD"T"HH24:00'), 'visitors', hr.visitors, 'work', hr.work, 'hire', hr.hire) order by hr.g), '[]')
+      from (
+        select g,
+          (select count(distinct visitor_id) from s where date_trunc('hour', s.started_at at time zone 'Africa/Cairo') = g) as visitors,
+          (select count(*) from u where u.type = 'candidate' and date_trunc('hour', u.created_at at time zone 'Africa/Cairo') = g) as work,
+          (select count(*) from u where u.type = 'employer'  and date_trunc('hour', u.created_at at time zone 'Africa/Cairo') = g) as hire
+        from generate_series(date_trunc('hour', p_from at time zone 'Africa/Cairo'), date_trunc('hour', least(p_to, now()) at time zone 'Africa/Cairo'), interval '1 hour') g
+      ) hr) end,
+    -- Time of day: which hours (0–23, Cairo time) bring visitors and sign-ups, across the whole range.
+    'hours_of_day', (
+      select jsonb_agg(jsonb_build_object('h', h,
+        'visitors', (select count(distinct visitor_id) from s where extract(hour from s.started_at at time zone 'Africa/Cairo') = h),
+        'visits',   (select count(*) from s where extract(hour from s.started_at at time zone 'Africa/Cairo') = h),
+        'work',     (select count(*) from u where u.type = 'candidate' and extract(hour from u.created_at at time zone 'Africa/Cairo') = h),
+        'hire',     (select count(*) from u where u.type = 'employer'  and extract(hour from u.created_at at time zone 'Africa/Cairo') = h),
+        'shares',   (select count(*) from e where e.name = 'share' and extract(hour from e.created_at at time zone 'Africa/Cairo') = h)
+      ) order by h) from generate_series(0, 23) h),
+    -- Day of week (0 = Sunday), Cairo time.
+    'weekdays', (
+      select jsonb_agg(jsonb_build_object('d', d,
+        'visitors', (select count(distinct visitor_id) from s where extract(dow from s.started_at at time zone 'Africa/Cairo') = d),
+        'signups',  (select count(*) from u where extract(dow from u.created_at at time zone 'Africa/Cairo') = d)
+      ) order by d) from generate_series(0, 6) d),
     'cities', (
       select coalesce(jsonb_agg(x order by x.visitors desc), '[]') from (
         select coalesce(city, 'Unknown') as label, country, count(distinct visitor_id) as visitors,

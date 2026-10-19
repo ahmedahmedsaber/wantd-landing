@@ -107,6 +107,12 @@ input[type="search"] { max-width: 360px; }
 .kpi .sub { font-size: 12px; color: var(--dim); }
 .kpi.accent { border-color: transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--grad) border-box; border: 1px solid transparent; }
 
+.section-title { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.section-title h2 { font-size: 20px; font-weight: 900; }
+.hour-table-wrap { max-height: 300px; overflow-y: auto; }
+.hour-table-wrap tr.peak td { color: var(--fg); font-weight: 800; }
+.hour-table-wrap tr.peak td:first-child::after { content: " ✦"; color: #F107A3; }
+
 /* bar lists */
 .bars { display: flex; flex-direction: column; gap: 8px; }
 .bar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; font-size: 13px; }
@@ -236,3 +242,6 @@ input[type="search"] { max-width: 360px; }
   .who { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+#vi-feed li { grid-template-columns: 200px minmax(0, 1fr); }
+#time-kpis .value { font-size: 24px; white-space: nowrap; }

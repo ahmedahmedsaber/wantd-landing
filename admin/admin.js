@@ -45,6 +45,9 @@
     pct: function (a, b) { return b ? (Math.round((a / b) * 1000) / 10) + '%' : '–'; },
     date: function (iso) { return iso ? new Date(iso).toLocaleDateString('en-GB', { timeZone: TZ, day: 'numeric', month: 'short' }) : ''; },
     dt: function (iso) { return iso ? new Date(iso).toLocaleString('en-GB', { timeZone: TZ, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; },
+    exact: function (iso) { return iso ? new Date(iso).toLocaleString('en-GB', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''; },
+    hour: function (h) { return String(h).padStart(2, '0') + ':00'; },
+    hourSpan: function (h) { return String(h).padStart(2, '0') + ':00–' + String((h + 1) % 24).padStart(2, '0') + ':00'; },
     time: function (iso) { return iso ? new Date(iso).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ''; },
     dur: function (s) {
       s = Math.max(0, Math.round(s || 0));
@@ -230,9 +233,16 @@
       y: { stacked: stacked, beginAtZero: true, grid: { color: C.grid }, border: { display: false }, ticks: { precision: 0 } }
     };
   }
-  function drawCharts(daily) {
+  function drawCharts(daily, hourly) {
     if (!window.Chart) return;
-    var labels = daily.map(function (d) { return new Date(d.day + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); });
+    var byHour = Array.isArray(hourly) && hourly.length > 0;
+    var multiDay = byHour && hourly[0].hour.slice(0, 10) !== hourly[hourly.length - 1].hour.slice(0, 10);
+    var labels = byHour
+      ? hourly.map(function (d) { var t = new Date(d.hour + ':00'); return (multiDay ? t.toLocaleDateString('en-GB', { weekday: 'short' }) + ' ' : '') + d.hour.slice(11, 16); })
+      : daily.map(function (d) { return new Date(d.day + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); });
+    if (byHour) daily = hourly;
+    $('#ch-visitors-title').textContent = byHour ? 'Unique visitors per hour' : 'Unique visitors per day';
+    $('#ch-signups-title').textContent = byHour ? 'Sign-ups per hour' : 'Sign-ups per day';
     var interaction = { mode: 'index', intersect: false };
     if (charts.v) charts.v.destroy();
     charts.v = new Chart($('#ch-visitors'), {
@@ -250,6 +260,73 @@
         ]
       },
       options: { maintainAspectRatio: false, interaction: interaction, scales: axes(true), datasets: { bar: { maxBarThickness: 28 } } }
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     Time of day (Cairo time)
+     ------------------------------------------------------------------ */
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function drawTimeOfDay(d) {
+    var hrs = d.hours_of_day || [];
+    var su = function (x) { return x.work + x.hire; };
+    var argmax = function (arr, f) { var b = null; arr.forEach(function (x) { if (f(x) > 0 && (!b || f(x) > f(b))) b = x; }); return b; };
+    var busiest = argmax(hrs, function (x) { return x.visitors; });
+    var mostSu = argmax(hrs, su);
+    // Best converting hour, ignoring hours with too few visitors to mean anything.
+    var floor = Math.max(5, Math.round((d.visitors || 0) * 0.02));
+    var bestConv = argmax(hrs.filter(function (x) { return x.visitors >= floor; }), function (x) { return su(x) / x.visitors; });
+    var active = hrs.filter(function (x) { return x.visitors > 0; });
+    var quiet = active.length ? active.reduce(function (a, b) { return b.visitors < a.visitors ? b : a; }) : null;
+    var wd = d.weekdays || [];
+    var bestDay = argmax(wd, function (x) { return x.visitors; });
+    var postAt = busiest ? (busiest.h + 23) % 24 : null;
+
+    var k = clear($('#time-kpis'));
+    k.appendChild(kpi('Busiest hour', busiest ? fmt.hourSpan(busiest.h) : '–', busiest ? fmt.n(busiest.visitors) + ' visitors' : 'no visits yet', true));
+    k.appendChild(kpi('Most sign-ups', mostSu ? fmt.hourSpan(mostSu.h) : '–', mostSu ? fmt.n(su(mostSu)) + ' sign-ups' : 'no sign-ups yet'));
+    k.appendChild(kpi('Best converting hour', bestConv ? fmt.hourSpan(bestConv.h) : '–', bestConv ? fmt.pct(su(bestConv), bestConv.visitors) + ' of visitors signed up' : 'needs more visits'));
+    k.appendChild(kpi('Post on Instagram at', postAt != null ? fmt.hour(postAt) : '–', postAt != null ? 'about an hour before the peak' : ''));
+    k.appendChild(kpi('Busiest day', bestDay ? DAYS[bestDay.d] : '–', bestDay ? fmt.n(bestDay.visitors) + ' visitors' : ''));
+    k.appendChild(kpi('Quietest active hour', quiet ? fmt.hourSpan(quiet.h) : '–', quiet ? fmt.n(quiet.visitors) + ' visitors' : ''));
+
+    if (window.Chart) {
+      var labels = hrs.map(function (x) { return fmt.hour(x.h); });
+      var interaction = { mode: 'index', intersect: false };
+      var tt = { callbacks: { title: function (items) { return fmt.hourSpan(hrs[items[0].dataIndex].h) + ' (Cairo)'; } } };
+      if (charts.h) charts.h.destroy();
+      charts.h = new Chart($('#ch-hours'), {
+        type: 'bar',
+        data: { labels: labels, datasets: [{ label: 'Unique visitors', data: hrs.map(function (x) { return x.visitors; }), backgroundColor: C.visitors, borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 22 }] },
+        options: { maintainAspectRatio: false, interaction: interaction, scales: axes(false), plugins: { tooltip: tt } }
+      });
+      if (charts.hs) charts.hs.destroy();
+      charts.hs = new Chart($('#ch-hours-su'), {
+        type: 'bar',
+        data: { labels: labels, datasets: [
+          { label: 'Job seekers', data: hrs.map(function (x) { return x.work; }), backgroundColor: C.work, borderColor: C.surface, borderWidth: { top: 2 }, borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 22 },
+          { label: 'Companies', data: hrs.map(function (x) { return x.hire; }), backgroundColor: C.hire, borderColor: C.surface, borderWidth: { top: 2 }, borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 22 }
+        ] },
+        options: { maintainAspectRatio: false, interaction: interaction, scales: axes(true), plugins: { tooltip: tt } }
+      });
+    }
+
+    // Saturday-first week, the way most people in Egypt count it.
+    var order = [6, 0, 1, 2, 3, 4, 5];
+    bars($('#weekdays'), order.map(function (i) {
+      var x = wd.filter(function (w) { return w.d === i; })[0] || { visitors: 0, signups: 0 };
+      return { label: DAYS[i], value: x.visitors, sub: x.signups ? fmt.n(x.signups) + ' signed up' : '' };
+    }));
+
+    var tb = clear($('#hour-table tbody'));
+    hrs.forEach(function (x) {
+      tb.appendChild(h('tr', { class: busiest && x.h === busiest.h ? 'peak' : '' },
+        h('td', null, fmt.hourSpan(x.h)),
+        h('td', { class: 'num' }, fmt.n(x.visitors)),
+        h('td', { class: 'num' }, fmt.n(x.visits)),
+        h('td', { class: 'num' }, fmt.n(su(x))),
+        h('td', { class: 'num muted' }, x.visitors ? fmt.pct(su(x), x.visitors) : '–'),
+        h('td', { class: 'num' }, fmt.n(x.shares))));
     });
   }
 
@@ -277,7 +354,8 @@
     k.appendChild(kpi('Pro unlocked', fmt.n(d.pro_unlocked), 'reached 5 invites'));
     k.appendChild(kpi('Live now', fmt.n(d.live), 'last 45 seconds'));
 
-    drawCharts(d.daily || []);
+    drawCharts(d.daily || [], d.hourly);
+    drawTimeOfDay(d);
 
     var f = d.funnel || {};
     bars($('#funnel'), [
@@ -322,10 +400,10 @@
   setInterval(pollLive, 15000);
 
   /* ------------------------------------------------------------------
-     3D globe (globe.gl). Map tab: heat map / hexagons / columns, weighted
+     3D globe (globe.gl). Map tab: hexagons / columns, weighted
      by visitors or sign-ups, animated invite arcs, live rings, city labels.
      Live tab: same globe with live visitors only.
-     Drag to spin, scroll / pinch to zoom (the heat map sharpens as you zoom).
+     Drag to spin, scroll / pinch to zoom (hexagons get finer as you zoom).
      ------------------------------------------------------------------ */
   var globes = {};
   var countriesP = null;
@@ -389,10 +467,6 @@
       .pointsMerge(false).pointsTransitionDuration(700)
       .pointLabel(function (d) { return d._tip ? tip(d._tip) : areaTip(d); })
       .onPointClick(function (d) { flyTo(g, d.lat, d.lon, 0.35); })
-      // heat map
-      .heatmapPoints(function (d) { return d; }).heatmapPointLat('lat').heatmapPointLng('lon')
-      .heatmapColorFn(function () { return heatColor; }).heatmapColorSaturation(1.8)
-      .heatmapBaseAltitude(0.0008).heatmapTopAltitude(0.09).heatmapsTransitionDuration(600)
       // hexagons
       .hexBinPointLat('lat').hexBinPointLng('lon').hexBinResolution(4).hexMargin(0.18).hexBinMerge(false)
       .hexTransitionDuration(700)
@@ -446,9 +520,6 @@
     globes[id] = g;
     return g;
   }
-  // Heat smoothing in degrees, in coarse steps. globe.gl computes the density over the whole sphere,
-  // so very small bandwidths get expensive; close-up detail comes from hexagons and dots instead.
-  function bandwidthFor(alt) { return alt > 1.6 ? 3 : alt > 1 ? 2 : alt > 0.55 ? 1.3 : 0.9; }
   // Hexagon size follows the zoom: H3 res 3 ≈ 60 km … res 6 ≈ 3 km across.
   function hexResFor(alt) { return alt > 1.4 ? 3 : alt > 0.6 ? 4 : alt > 0.25 ? 5 : 6; }
   function flyTo(g, lat, lng, altitude) { if (g) g.pointOfView({ lat: lat, lng: lng, altitude: altitude }, 1200); }
@@ -510,7 +581,7 @@
      Map
      ------------------------------------------------------------------ */
   var geo = { pts: [], live: [], arcs: [] };
-  var mapState = { mode: 'heat', metric: 'visitors' };
+  var mapState = { mode: 'hex', metric: 'visitors' };
   function metricOf(d) { return mapState.metric === 'signups' ? d.signups : d.visitors; }
 
   function drawGlobe() {
@@ -534,10 +605,6 @@
       g.hexPolygonsData(close ? [] : g.__countries);
       g.polygonsData(close ? g.__countries : []);
     }
-    g.__bw = bandwidthFor(alt);
-    g.heatmapPointWeight(function (d) { return metricOf(d); }).heatmapBandwidth(g.__bw).heatmapTopAltitude(0.09 * hf);
-    // Up close the heat blob would cover a whole city, so it hands over to per-area glowing dots.
-    g.heatmapsData(mode === 'heat' && !close && pts.length ? [pts] : []);
 
     // Hexagons (3D bins; height and colour = total in the bin)
     var bins = {};
@@ -567,13 +634,8 @@
       return { lat: s.lat, lon: s.lon, _alt: 0.03 * hf, _r: 0.32 * Math.max(0.12, hf), _c: '#3DDC97',
         _tip: [where(s), (s.device || '') + ' · ' + (s.browser || ''), (MODE[s.mode] || '') + ' · on site ' + fmt.dur((Date.now() - new Date(s.started_at)) / 1000)] };
     });
-    // Close-up detail in heat mode: a glowing dot per area once you zoom in.
-    var dots = mode === 'heat' && alt < 0.7 ? pts.map(function (p) {
-      var t = Math.sqrt(metricOf(p) / max);
-      return Object.assign({}, p, { _alt: 0.006, _r: Math.max(0.015, alt * (close ? 0.11 : 0.12)) * (0.6 + 1.4 * t), _c: heatColor(0.45 + 0.55 * t) });
-    }) : [];
     g.ringMaxRadius(3 * Math.max(0.1, hf)).ringsData(live);
-    g.pointsData((mode === 'columns' ? cols : dots).concat(livePts));
+    g.pointsData((mode === 'columns' ? cols : []).concat(livePts));
 
     // Labels for the top areas
     // Labels shrink as you zoom in (sizes are in degrees) and more areas get one.
@@ -586,7 +648,7 @@
       var clash = top.some(function (q) { return Math.abs(q.lat - p.lat) < sep * 0.5 && Math.abs(q.lon - p.lon) < sep * 1.6; });
       if (!clash) top.push(Object.assign({}, p, { _label: p.city + ' ' + fmt.n(metricOf(p)), _size: labelSize * (top.length < 3 ? 1.1 : 0.9) }));
     });
-    g.labelDotRadius(labelSize * 0.45).labelAltitude(mode === 'heat' && !close ? 0.1 * hf : mode === 'columns' ? 0.02 : 0.012);
+    g.labelDotRadius(labelSize * 0.45).labelAltitude(mode === 'columns' ? 0.02 : 0.012);
     g.labelsData(showLabels ? top : []);
 
     // Invite arcs (different places only; same-city invites are listed in the side panel)
@@ -616,7 +678,7 @@
   function onMapZoom(alt) {
     var g = globes.map;
     if (!g) return;
-    if (bandwidthFor(alt) !== g.__bw || hexResFor(alt) !== g.__res || (alt < 0.7) !== g.__close || g.__lastLabelAlt == null || Math.abs(Math.log(alt / g.__lastLabelAlt)) > 0.35) {
+    if (hexResFor(alt) !== g.__res || (alt < 0.7) !== g.__close || g.__lastLabelAlt == null || Math.abs(Math.log(alt / g.__lastLabelAlt)) > 0.35) {
       drawGlobe();
     }
   }
@@ -742,7 +804,7 @@
     rows.forEach(function (s) {
       var emp = s.type === 'employer';
       tb.appendChild(h('tr', { onclick: function () { openEditor(s); } },
-        h('td', null, fmt.dt(s.created_at)),
+        h('td', { title: fmt.exact(s.created_at) }, fmt.exact(s.created_at)),
         h('td', null, h('span', { class: 'chip ' + (emp ? 'hire' : 'work') }, emp ? 'Company' : 'Job seeker')),
         h('td', null, emp ? h('span', null, h('b', null, s.company || ''), ' · ', s.name) : s.name),
         h('td', { class: 'mono' }, s.phone),
@@ -795,7 +857,7 @@
     if (editing) {
       var counts = refCounts();
       var refs = signups.filter(function (x) { return x.referred_by === s.ref_code; });
-      row('Joined', fmt.dt(s.created_at));
+      row('Joined', fmt.exact(s.created_at) + ' (Cairo time)');
       row('Invites', fmt.n(counts[s.ref_code] || 0) + ' of ' + GOAL + (refs.length ? ': ' + refs.map(who).join(', ') : ''));
       row('Pro unlocked', s.pro_unlocked_at ? fmt.dt(s.pro_unlocked_at) : '');
       row('Invite link', SITE + '?ref=' + s.ref_code);
@@ -941,7 +1003,7 @@
     rows.slice(0, 1000).forEach(function (v) {
       var s = v.signup_id && ids[v.signup_id];
       tb.appendChild(h('tr', { onclick: function () { openVisitor(v.id); } },
-        h('td', null, fmt.ago(v.last_seen)), h('td', null, fmt.dt(v.first_seen)), h('td', null, where(v)),
+        h('td', { title: fmt.exact(v.last_seen) }, fmt.ago(v.last_seen)), h('td', null, fmt.exact(v.first_seen)), h('td', null, where(v)),
         h('td', null, (v.device || '') + ' · ' + (v.os || '')), h('td', null, v.browser || ''), h('td', null, v.lang === 'ar' ? 'Arabic' : 'English'),
         h('td', { class: 'num' }, fmt.n(visits(v))), h('td', null, sourceOf(v)),
         h('td', null, s ? h('span', { class: 'chip ok' }, who(s)) : v.signup_id ? h('span', { class: 'chip ok' }, 'Yes') : '')
@@ -972,8 +1034,8 @@
       row('Location', where(v) + (v.region ? ' (' + v.region + ')' : ''));
       row('Device', [v.device, v.os, v.browser].filter(Boolean).join(' · '));
       row('Language', v.lang === 'ar' ? 'Arabic' : 'English');
-      row('First seen', fmt.dt(v.first_seen));
-      row('Last seen', fmt.dt(v.last_seen) + ' (' + fmt.ago(v.last_seen) + ')');
+      row('First seen', fmt.exact(v.first_seen));
+      row('Last seen', fmt.exact(v.last_seen) + ' (' + fmt.ago(v.last_seen) + ')');
       row('Visits', fmt.n(visits(v)));
       row('First source', sourceOf(v) + (v.first_utm_campaign ? ' / ' + v.first_utm_campaign : ''));
       var s = signups.filter(function (x) { return x.id === v.signup_id; })[0];
@@ -982,7 +1044,7 @@
     }
     var feed = clear($('#vi-feed'));
     (res[1].data || []).forEach(function (e) {
-      feed.appendChild(h('li', null, h('time', null, fmt.dt(e.created_at)),
+      feed.appendChild(h('li', null, h('time', null, fmt.exact(e.created_at)),
         h('span', null, h('span', { class: 'ev' }, EVENT_LABEL[e.name] || e.name), ' ', h('span', { class: 'det' }, describe(e.name, e.props)))));
     });
     if (!feed.firstChild) feed.appendChild(h('li', { class: 'empty' }, 'No activity recorded.'));
@@ -1023,7 +1085,7 @@
     rows.slice(0, 1000).forEach(function (e) {
       var s = e.sessions || {};
       tb.appendChild(h('tr', null,
-        h('td', null, fmt.dt(e.created_at)), h('td', null, h('b', null, EVENT_LABEL[e.name] || e.name)),
+        h('td', null, fmt.exact(e.created_at)), h('td', null, h('b', null, EVENT_LABEL[e.name] || e.name)),
         h('td', null, describe(e.name, e.props)), h('td', null, where(s)), h('td', null, [s.device, s.browser].filter(Boolean).join(' · ')),
         h('td', null, h('button', { class: 'link', type: 'button', onclick: function () { openVisitor(e.visitor_id); } }, 'View →')),
         h('td', null, h('button', {
