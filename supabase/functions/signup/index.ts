@@ -8,8 +8,8 @@
 //
 // Secrets (Dashboard → Edge Functions → Secrets):
 //   RESEND_API_KEY   re_...
-//   EMAIL_FROM       wantd <hello@yourdomain.com>   (domain verified in Resend)
-//   SITE_URL         https://yourdomain.com         (invite links + email logo)
+//   EMAIL_FROM       wantd <hello@wantdeg.com>   (domain verified in Resend)
+//   SITE_URL         https://www.wantdeg.com         (invite links + email logo)
 //   IPINFO_TOKEN     optional; ipinfo.io token for location lookups (default: ipwho.is)
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
 
