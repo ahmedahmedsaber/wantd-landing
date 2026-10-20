@@ -36,6 +36,7 @@ alter table public.signups add column if not exists last_resend_at  timestamptz;
 alter table public.signups add column if not exists status          text not null default 'new';
 alter table public.signups add column if not exists notes           text;
 alter table public.signups add column if not exists current_salary  integer;
+alter table public.signups add column if not exists open_abroad boolean not null default false;
 alter table public.signups add column if not exists ip_hash         text;     -- salted SHA-256 of the sign-up IP, only for rate limiting  -- EGP / month, only for people who already have a job (private)
 
 update public.signups set ref_code = upper(substr(md5(random()::text || id::text), 1, 7)) where ref_code is null;

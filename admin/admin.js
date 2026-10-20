@@ -559,7 +559,7 @@
         h('td', { class: 'mono' }, s.phone),
         h('td', null, s.email || ''),
         h('td', null, s.city || ''),
-        h('td', null, emp ? (s.hiring_for || '') + (s.volume ? ' · ' + s.volume + '/mo' : '') : (s.role || '') + (s.employed ? ' · employed' + (s.current_salary ? ' · ' + fmt.n(s.current_salary) + ' EGP' : '') : '')),
+        h('td', null, emp ? (s.hiring_for || '') + (s.volume ? ' · ' + s.volume + '/mo' : '') : (s.role || '') + (s.employed ? ' · employed' + (s.current_salary ? ' · ' + fmt.n(s.current_salary) + ' EGP' : '') : '') + (s.open_abroad ? ' · 🌍 abroad' : '')),
         h('td', { class: 'num' }, fmt.n(counts[s.ref_code] || 0)),
         h('td', null, s.referred_by ? (who(codes[s.referred_by]) || s.referred_by) : ''),
         h('td', null, s.pro_unlocked_at ? h('span', { class: 'chip pro' }, 'PRO') : ''),
@@ -571,7 +571,7 @@
   $('#su-export').addEventListener('click', function () {
     var counts = refCounts();
     csv(filteredSignups().map(function (s) { return Object.assign({}, s, { referrals: counts[s.ref_code] || 0 }); }),
-      ['created_at', 'type', 'status', 'name', 'company', 'phone', 'email', 'city', 'role', 'employed', 'current_salary', 'hiring_for', 'volume', 'company_size', 'lang', 'ref_code', 'referrals', 'referred_by', 'pro_unlocked_at', 'utm_source', 'utm_campaign', 'notes'], 'wantd-signups');
+      ['created_at', 'type', 'status', 'name', 'company', 'phone', 'email', 'city', 'role', 'employed', 'current_salary', 'open_abroad', 'hiring_for', 'volume', 'company_size', 'lang', 'ref_code', 'referrals', 'referred_by', 'pro_unlocked_at', 'utm_source', 'utm_campaign', 'notes'], 'wantd-signups');
   });
 
   // Editor
