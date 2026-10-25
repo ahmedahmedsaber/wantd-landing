@@ -123,8 +123,6 @@
     'f.optional': '(اختياري)',
     'f.employed': 'أنا شغّال حاليًا',
     'f.employedText': 'خلّيني مخفي، وابعتلي بس العروض اللي أحسن من مرتبي الحالي.',
-    'f.abroad': '🌍 مهتم بشغل برة مصر كمان',
-    'f.abroadText': 'wantd Abroad: خلّي شركات في الخليج وأوروبا تلاقيك كمان.',
     'f.company': 'اسم الشركة',
     'f.yourName': 'اسمك',
     'f.workEmail': 'إيميل الشغل',
@@ -606,7 +604,6 @@
     } else {
       fd.append('role', v('w-role'));
       fd.append('employed', employedBox.checked ? 'true' : 'false');
-      fd.append('open_abroad', $('#w-abroad').checked ? 'true' : 'false');
       if (employedBox.checked) fd.append('current_salary', String(salary));
     }
     var typed = refInput.value.trim().toUpperCase();

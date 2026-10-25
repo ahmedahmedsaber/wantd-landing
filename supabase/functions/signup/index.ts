@@ -179,7 +179,6 @@ async function signup(req: Request) {
   if (type === 'candidate') {
     row.role = pick(f('role', 60), ROLES);
     row.employed = f('employed', 5) === 'true';
-    row.open_abroad = f('open_abroad', 5) === 'true';
     if (row.employed) {
       // Current monthly salary (EGP), private: used to only send offers that pay more.
       const digits = f('current_salary', 20).replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/\D/g, '');
