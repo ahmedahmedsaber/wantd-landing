@@ -29,7 +29,7 @@
 
   async function fn(action, body) {
     var s = (await sb.auth.getSession()).data.session;
-    var r = await fetch(cfg.SUPABASE_URL + '/functions/v1/lil?action=' + action, {
+    var r = await fetch(cfg.SUPABASE_URL + '/functions/v1/' + (cfg.FUNCTION || 'lil') + '?action=' + action, {
       method: 'POST',
       headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + (s ? s.access_token : cfg.SUPABASE_ANON_KEY), 'Content-Type': 'application/json' },
       body: JSON.stringify(body || {})

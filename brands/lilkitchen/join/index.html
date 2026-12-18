@@ -45,7 +45,7 @@
     e.preventDefault();
     var b = f.querySelector('button'); b.disabled = true; b.textContent = 'Making your card…'; m.textContent = '';
     try {
-      var r = await fetch(cfg.SUPABASE_URL + '/functions/v1/lil?action=join', {
+      var r = await fetch(cfg.SUPABASE_URL + '/functions/v1/' + (cfg.FUNCTION || 'lil') + '?action=join', {
         method: 'POST',
         headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: f.name.value, phone: f.phone.value, website: f.website.value })
