@@ -16,8 +16,8 @@
     phone_taken: 'Another customer already has this mobile.', not_found: 'Customer not found.', bad_orders: 'Orders must be 0–9999.',
     bad_login: 'Username: 3–30 letters, numbers, dot, dash or underscore.', login_taken: 'This username is taken.',
     short_password: 'Password must be at least 8 characters.', not_yourself: 'You can’t do this to your own account.',
-    card_limit: 'The wallet card service hit its monthly limit. Tell Stampet.', card_plan: 'The wallet card plan does not allow this. Tell Stampet.',
-    card_failed: 'The wallet card service did not answer. Try again.', server: 'Something went wrong. Try again.',
+    wallet_limit: 'The wallet card service hit its monthly limit. Tell Stampet.', wallet_key_missing: 'Wallet cards are not set up yet. Tell Stampet.', create_failed: 'Could not make this account. Try another username.',
+    wallet_error: 'The wallet card service did not answer. Try again.', server: 'Something went wrong. Try again.',
     'Invalid login credentials': 'Wrong username or password.'
   };
   var say = function (e) { var k = (e && (e.message || e)) || 'server'; return ERR[k] || k; };
@@ -339,7 +339,7 @@
       var ids = (r.data || []).map(function (x) { return x.id; }), bad = 0;
       for (var i = 0; i < ids.length; i++) {
         b.textContent = 'Updating ' + (i + 1) + ' / ' + ids.length;
-        try { var x = await fn('resync', { id: ids[i] }); if (!x.pushed) bad++; } catch (e) { bad++; if (/card_limit|card_plan/.test(e.message)) { toast(say(e)); break; } }
+        try { var x = await fn('resync', { id: ids[i] }); if (!x.pushed) bad++; } catch (e) { bad++; if (/wallet_limit|wallet_key_missing/.test(e.message)) { toast(say(e)); break; } }
       }
       b.textContent = 'Update all cards'; busy(b, false);
       toast(bad ? bad + ' card(s) did not update.' : 'All cards updated');

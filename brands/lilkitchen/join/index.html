@@ -36,7 +36,7 @@
   var cfg = window.LIL_CONFIG || {};
   var f = document.getElementById('f'), m = document.getElementById('m');
   var ERR = { bad_phone: 'Write an Egyptian mobile like 01012345678.', bad_name: 'Write your name.', join_closed: 'Sign-up is closed right now. Ask at the counter.',
-    busy: 'Many people are signing up. Try again in a few minutes.', card_failed: 'The card service did not answer. Try again.' };
+    busy: 'Many people are signing up. Try again in a few minutes.', card_failed: 'The card service did not answer. Try again.', wallet_error: 'The card service did not answer. Try again.', wallet_limit: 'Sign-up is paused right now. Ask at the counter.' };
   addEventListener('DOMContentLoaded', function () {
     cfg = window.LIL_CONFIG || {};
     if (!cfg.SUPABASE_URL) { f.querySelector('button').disabled = true; m.textContent = 'Coming soon.'; }
