@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#D9582B">
+<title>Get your Semsem card · Lil Kitchen</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="stylesheet" href="../style.css">
+<script src="../config.js" defer></script>
+<style>
+  .hero{background:var(--o);border-radius:20px;overflow:hidden;margin-bottom:14px}
+  .hero img{display:block;width:100%}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  .fine{font-size:13px;color:var(--mut);margin-top:10px}
+</style>
+</head>
+<body>
+<main class="narrow" style="padding-top:18px">
+  <div class="hero"><img src="../img/strip5.png" alt="Semsem, the Lil Kitchen loyalty character"></div>
+  <div class="card" id="box">
+    <h2 id="t">Get your Semsem card</h2>
+    <p>Add it to your phone wallet. Every order makes Semsem grow, and every new look opens a secret order.</p>
+    <form id="f">
+      <label>Your name<input name="name" required maxlength="60" autocomplete="name"></label>
+      <label>Mobile<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></label>
+      <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <button class="primary big">Get my card</button>
+      <p class="msg" id="m"></p>
+      <p class="fine">Show the card at the counter with every order so it counts. Your number is only used for your card.</p>
+    </form>
+  </div>
+</main>
+<script>
+(function () {
+  var cfg = window.LIL_CONFIG || {};
+  var f = document.getElementById('f'), m = document.getElementById('m');
+  var ERR = { bad_phone: 'Write an Egyptian mobile like 01012345678.', bad_name: 'Write your name.', join_closed: 'Sign-up is closed right now. Ask at the counter.',
+    busy: 'Many people are signing up. Try again in a few minutes.', card_failed: 'The card service did not answer. Try again.' };
+  addEventListener('DOMContentLoaded', function () {
+    cfg = window.LIL_CONFIG || {};
+    if (!cfg.SUPABASE_URL) { f.querySelector('button').disabled = true; m.textContent = 'Coming soon.'; }
+  });
+  f.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var b = f.querySelector('button'); b.disabled = true; b.textContent = 'Making your card…'; m.textContent = '';
+    try {
+      var r = await fetch(cfg.SUPABASE_URL + '/functions/v1/lil?action=join', {
+        method: 'POST',
+        headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: f.name.value, phone: f.phone.value, website: f.website.value })
+      });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok || j.error) throw new Error(j.error || 'card_failed');
+      if (!j.url) throw new Error('card_failed');
+      document.getElementById('box').innerHTML = '<h2>' + (j.existed ? 'You already have a card 🧡' : 'Your card is ready 🧡') + '</h2><p>Tap below and choose “Add to Apple Wallet” or “Save to Google Wallet”.</p>' +
+        '<a class="button primary big" id="go">Add to my wallet</a>';
+      document.getElementById('go').href = j.url;
+      location.href = j.url;
+    } catch (err) {
+      m.textContent = ERR[err.message] || 'Something went wrong. Try again.';
+      b.disabled = false; b.textContent = 'Get my card';
+    }
+  });
+})();
+</script>
+</body>
+</html>

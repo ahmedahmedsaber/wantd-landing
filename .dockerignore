@@ -3,3 +3,4 @@ README.md
 supabase.sql
 supabase
 .DS_Store
+brands/*/supabase

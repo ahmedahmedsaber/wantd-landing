@@ -67,3 +67,28 @@ The dashboard groups visitors and sign-ups by `utm_source` and `utm_campaign`, s
 - Site: https://www.wantdeg.com (Railway custom domain; DNS at Vondera)
 - `wantdeg.com` → `www` via ForwardDomain.net (A `@` 167.172.5.31 + TXT `fwd` `forward-domain=https://www.wantdeg.com`)
 - Admin: https://www.wantdeg.com/admin
+
+## Brand sites (`<brand>.wantdeg.com`)
+
+Each folder in `brands/` is served on its own subdomain: `brands/lilkitchen/` → `lilkitchen.wantdeg.com`.
+The Caddyfile routes any `*.wantdeg.com` host (except `www`) to `/srv/brands/<first label>`, and allows the
+camera only there (for QR scanning). `brands/*/supabase/` holds setup files and is never deployed.
+
+### Lil Kitchen (Semsem wallet cards) — one-time setup
+
+1. **Supabase**: create a new project just for Lil Kitchen (not the wantd one).
+2. **SQL Editor**: run `brands/lilkitchen/supabase/schema.sql`.
+3. **Authentication → Users → Add user** (your email + password, tick *Auto confirm*), then run the
+   "FIRST ADMIN" lines at the bottom of `schema.sql` with your email.
+4. **Authentication → Sign In / Providers**: turn **off** "Allow new users to sign up".
+   Staff accounts are made from the admin page only.
+5. **Edge Functions → Deploy a new function** named `lil`, paste `brands/lilkitchen/supabase/function-lil/index.ts`,
+   and turn **off** "Verify JWT" (the function checks sign-in itself; the join page must work signed out).
+6. **Edge Functions → Secrets**: `WALLETWALLET_API_KEY` = a fresh WalletWallet key,
+   `LIL_SITE_URL` = `https://lilkitchen.wantdeg.com`.
+7. **Railway → service → Settings → Networking → Custom domain**: add `lilkitchen.wantdeg.com`.
+   At Vondera DNS add the CNAME Railway shows (`lilkitchen` → `…up.railway.app`).
+8. Put the project URL and publishable (anon) key in `brands/lilkitchen/config.js` and push.
+
+Pages: `/` staff + admin (sign in with username or email), `/join/` customer self sign-up (print the
+poster from the admin "Join poster" tab).
