@@ -79,16 +79,19 @@
   $('#camBtn').addEventListener('click', function () { scanner ? stopCam() : startCam(); });
   function startCam() {
     if (!window.Html5Qrcode) { toast('Scanner did not load. Use the search box.'); return; }
-    scanner = new Html5Qrcode('reader');
+    $('#reader').classList.add('on'); $('#cust').hidden = true; $('#results').innerHTML = '';
+    scanner = new Html5Qrcode('reader', { formatsToSupport: [0], verbose: false });
     $('#camBtn').textContent = '✕ Stop camera';
-    scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 230, height: 230 } }, function (text) {
+    $('#reader').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scanner.start({ facingMode: 'environment' }, { fps: 12, qrbox: function (w, h) { var s = Math.floor(Math.min(w, h) * 0.7); return { width: s, height: s }; } }, function (text) {
       stopCam(); if (navigator.vibrate) navigator.vibrate(80); find(text);
-    }).catch(function () { stopCam(); toast('Camera blocked. Allow the camera, or type the code.'); });
+    }).catch(function (e) { console.warn('camera', e); stopCam(); toast('Camera blocked. Allow the camera, or type the code.'); });
   }
   function stopCam() {
     if (!scanner) return;
     var s = scanner; scanner = null;
-    s.stop().catch(function () {}).then(function () { try { s.clear(); } catch (e) {} });
+    var done = function () { try { s.clear(); } catch (e) {} $('#reader').classList.remove('on'); };
+    try { Promise.resolve(s.isScanning ? s.stop() : null).catch(function () {}).then(done); } catch (e) { done(); }
     $('#camBtn').textContent = '📷 Scan customer card';
   }
   $('#findForm').addEventListener('submit', function (e) { e.preventDefault(); find(e.target.q.value); });
