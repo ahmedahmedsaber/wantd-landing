@@ -63,7 +63,7 @@
     $('#login').hidden = true; $('#out').hidden = false;
     $('#who').textContent = me.name + ' · ' + (me.role === 'admin' ? 'Admin' : 'Staff');
     var tabs = [['scan', 'Scan'], ['new', 'New customer']];
-    if (me.role === 'admin') tabs = tabs.concat([['overview', 'Dashboard'], ['customers', 'Customers'], ['visits', 'Orders log'], ['menu', 'Menu & rewards'], ['staff', 'Staff'], ['settings', 'Card texts'], ['foodics', 'Foodics'], ['poster', 'Join poster']]);
+    if (me.role === 'admin') tabs = tabs.concat([['overview', 'Dashboard'], ['customers', 'Customers'], ['visits', 'Orders log'], ['menu', 'Menu & rewards'], ['staff', 'Staff'], ['settings', 'Card texts'], ['poster', 'Join poster']]);
     loadMenu();
     var nav = $('#tabs'); nav.hidden = false;
     nav.innerHTML = tabs.map(function (t) { return '<button data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('');
@@ -302,7 +302,7 @@
       '<div class="card"><h3>What card holders order</h3>' +
         ((s.top_items || []).length ? '<div class="tablewrap"><table><thead><tr><th>Item</th><th>Sold</th><th>Sales</th><th>Buyers</th><th data-tip="Share of the people who bought this item that have 2 or more orders">Came back</th></tr></thead><tbody>' +
           s.top_items.map(function (x) { var m = Math.max.apply(null, s.top_items.map(function (y) { return +y.qty; })); return '<tr><td><b>' + esc(x.name) + '</b><div class="minibar"><i style="width:' + (x.qty / m * 100) + '%"></i></div></td><td>' + num(x.qty) + '</td><td>' + egp(x.revenue) + '</td><td>' + num(x.buyers) + '</td><td>' + (x.repeat_pct == null ? '—' : x.repeat_pct + '%') + '</td></tr>'; }).join('') + '</tbody></table></div>'
-          : '<p class="sub">No items yet. Add the menu in “Menu & rewards”, then staff tick what was ordered (or connect Foodics).</p>') + '</div>' +
+          : '<p class="sub">No items yet. Add the menu in “Menu & rewards”, then staff tick what was ordered.</p>') + '</div>' +
       '<div class="grid-2">' +
         '<div class="card"><h3>Busiest hours</h3>' + bars(hours, 'n', function (v) { return v + ' orders'; }, function (r) { return r.h == null ? '' : (r.h % 12 || 12) + (r.h < 12 ? ' am' : ' pm'); }) + '</div>' +
         '<div class="card"><h3>Customers at each ' + esc(settings.character) + ' level</h3>' +
