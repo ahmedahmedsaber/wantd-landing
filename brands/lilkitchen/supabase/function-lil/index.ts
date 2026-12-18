@@ -1,4 +1,4 @@
-// Lil Kitchen loyalty API (Supabase Edge Function in Lil Kitchen's own project, Deno). Deploy with JWT verification OFF:
+// Lil Kitchen loyalty API (Supabase Edge Function in the wantd project, Deno). Deploy with JWT verification OFF:
 // it checks the signed-in user itself, and the public join page has no login.
 //
 // POST ?action=join              public   {name, phone}             new customer + Wallet card

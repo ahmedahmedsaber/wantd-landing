@@ -1,7 +1,7 @@
-// Lil Kitchen's OWN Supabase project (not wantd's). Fill these two after creating it:
-// Supabase → Project Settings → API → Project URL and the publishable (anon) key.
-// The publishable key is safe in the browser; never put the service_role key here.
+// Lil Kitchen runs in the same Supabase project as wantd (its tables are all lk_*).
+// Keep these two equal to the ones in /config.js. The publishable key is safe in the browser;
+// never put the service_role key here.
 window.LIL_CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  SUPABASE_URL: 'https://kbdvwmitedbxyijqyzxi.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_X9wTL0wcMEkDm0q4s10kRA_4yBP_1C3',
 };

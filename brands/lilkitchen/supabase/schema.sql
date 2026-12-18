@@ -1,6 +1,7 @@
 -- =============================================================================
--- Lil Kitchen loyalty cards (Semsem). Its OWN Supabase project, not wantd's.
--- Run all of this in that project's SQL Editor. Safe to re-run.
+-- Lil Kitchen loyalty cards (Semsem). Lives in the wantd Supabase project next to the wantd tables.
+-- Run after supabase.sql, in the same SQL Editor. Safe to re-run. All tables are lk_* and only
+-- people in lk_members can use them; wantd admins get no Lil Kitchen access unless added there.
 -- =============================================================================
 
 create table if not exists public.lk_members (

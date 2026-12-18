@@ -76,19 +76,20 @@ camera only there (for QR scanning). `brands/*/supabase/` holds setup files and 
 
 ### Lil Kitchen (Semsem wallet cards) — one-time setup
 
-1. **Supabase**: create a new project just for Lil Kitchen (not the wantd one).
-2. **SQL Editor**: run `brands/lilkitchen/supabase/schema.sql`.
-3. **Authentication → Users → Add user** (your email + password, tick *Auto confirm*), then run the
+Lil Kitchen uses the **same Supabase project as wantd**. Its tables are all `lk_*` and closed to
+anyone not in `lk_members`, so wantd and Lil Kitchen data stay apart.
+
+1. **SQL Editor**: run `supabase.sql` (wantd), then `brands/lilkitchen/supabase/schema.sql`.
+2. **Authentication → Users → Add user** (your email + password, tick *Auto confirm*), then run the
    "FIRST ADMIN" lines at the bottom of `schema.sql` with your email.
-4. **Authentication → Sign In / Providers**: turn **off** "Allow new users to sign up".
-   Staff accounts are made from the admin page only.
-5. **Edge Functions → Deploy a new function** named `lil`, paste `brands/lilkitchen/supabase/function-lil/index.ts`,
+3. **Edge Functions → Deploy a new function** named `lil`, paste `brands/lilkitchen/supabase/function-lil/index.ts`,
    and turn **off** "Verify JWT" (the function checks sign-in itself; the join page must work signed out).
-6. **Edge Functions → Secrets**: `WALLETWALLET_API_KEY` = a fresh WalletWallet key,
+4. **Edge Functions → Secrets**: `WALLETWALLET_API_KEY` = a fresh WalletWallet key,
    `LIL_SITE_URL` = `https://lilkitchen.wantdeg.com`.
-7. **Railway → service → Settings → Networking → Custom domain**: add `lilkitchen.wantdeg.com`.
+5. **Railway → service → Settings → Networking → Custom domain**: add `lilkitchen.wantdeg.com`.
    At Vondera DNS add the CNAME Railway shows (`lilkitchen` → `…up.railway.app`).
-8. Put the project URL and publishable (anon) key in `brands/lilkitchen/config.js` and push.
+6. If the Supabase project is ever recreated, put the new URL and publishable key in **both**
+   `config.js` and `brands/lilkitchen/config.js`.
 
 Pages: `/` staff + admin (sign in with username or email), `/join/` customer self sign-up (print the
 poster from the admin "Join poster" tab).
