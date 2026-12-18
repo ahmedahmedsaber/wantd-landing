@@ -8,20 +8,23 @@
 
   if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || !window.supabase) { $('#setup').hidden = false; return; }
   var sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { storageKey: 'lk-auth', persistSession: true } });
-  var me = null, settings = null, current = null, scanner = null, customers = [];
+  var me = null, settings = null, current = null, scanner = null, customers = [], menu = [], pick = {}, range = 30;
 
   var ERR = {
     signin: 'Please sign in again.', no_access: 'This account has no access. Ask the admin.', admins_only: 'Only admins can do this.',
     bad_phone: 'Mobile must be an Egyptian number like 01012345678.', bad_name: 'Write a name (2–60 letters).',
     phone_taken: 'Another customer already has this mobile.', not_found: 'Customer not found.', bad_orders: 'Orders must be 0–9999.',
     bad_login: 'Username: 3–30 letters, numbers, dot, dash or underscore.', login_taken: 'This username is taken.',
-    short_password: 'Password must be at least 8 characters.', not_yourself: 'You can’t do this to your own account.',
+    short_password: 'Password must be at least 8 characters.', bad_amount: 'Check the amount.', bad_item: 'Every item needs a name.', bad_price: 'Check the prices.',
+    foodics_not_ready: 'Foodics is not set up yet (see the steps below).', foodics_not_connected: 'Connect Foodics first.', foodics_error: 'Foodics did not answer. Try again.', duplicate: 'This order was already counted.', not_yourself: 'You can’t do this to your own account.',
     wallet_limit: 'The wallet card service hit its monthly limit. Tell Stampet.', wallet_key_missing: 'Wallet cards are not set up yet. Tell Stampet.', create_failed: 'Could not make this account. Try another username.',
     wallet_error: 'The wallet card service did not answer. Try again.', server: 'Something went wrong. Try again.',
     'Invalid login credentials': 'Wrong username or password.'
   };
   var say = function (e) { var k = (e && (e.message || e)) || 'server'; return ERR[k] || k; };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var egp = function (n) { return n == null ? '—' : 'EGP ' + Math.round(+n).toLocaleString('en-US'); };
+  var num = function (n) { return (+n || 0).toLocaleString('en-US'); };
   var when = function (t) { if (!t) return '—'; var d = new Date(t); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
   function toast(t) { var el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('on'); }, 2600); }
   function busy(btn, on) { if (btn) btn.disabled = on; }
@@ -60,11 +63,14 @@
     $('#login').hidden = true; $('#out').hidden = false;
     $('#who').textContent = me.name + ' · ' + (me.role === 'admin' ? 'Admin' : 'Staff');
     var tabs = [['scan', 'Scan'], ['new', 'New customer']];
-    if (me.role === 'admin') tabs = tabs.concat([['overview', 'Overview'], ['customers', 'Customers'], ['visits', 'Orders log'], ['staff', 'Staff'], ['settings', 'Card texts'], ['poster', 'Join poster']]);
+    if (me.role === 'admin') tabs = tabs.concat([['overview', 'Dashboard'], ['customers', 'Customers'], ['visits', 'Orders log'], ['menu', 'Menu & rewards'], ['staff', 'Staff'], ['settings', 'Card texts'], ['foodics', 'Foodics'], ['poster', 'Join poster']]);
+    loadMenu();
     var nav = $('#tabs'); nav.hidden = false;
     nav.innerHTML = tabs.map(function (t) { return '<button data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('');
     nav.onclick = function (e) { var v = e.target.dataset && e.target.dataset.v; if (v) show(v); };
-    show(location.hash.slice(1) && tabs.some(function (t) { return t[0] === location.hash.slice(1); }) ? location.hash.slice(1) : 'scan');
+    var h = location.hash.slice(1);
+    if (/^foodics=/.test(h)) { var fm = decodeURIComponent(h.split('=')[1]); toast(fm === 'connected' ? 'Foodics connected' : 'Foodics did not connect (' + fm + ')'); h = 'foodics'; }
+    show(h && tabs.some(function (t) { return t[0] === h; }) ? h : (me.role === 'admin' ? 'overview' : 'scan'));
   }
 
   function show(v) {
@@ -72,7 +78,8 @@
     document.querySelectorAll('.view').forEach(function (s) { s.hidden = s.id !== 'v-' + v; });
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); });
     history.replaceState(null, '', '#' + v);
-    ({ overview: loadOverview, customers: loadCustomers, visits: loadVisits, staff: loadStaff, settings: loadSettings, poster: loadPoster })[v] && ({ overview: loadOverview, customers: loadCustomers, visits: loadVisits, staff: loadStaff, settings: loadSettings, poster: loadPoster })[v]();
+    var L = { overview: loadOverview, customers: loadCustomers, visits: loadVisits, menu: loadMenuTab, staff: loadStaff, settings: loadSettings, foodics: loadFoodics, poster: loadPoster };
+    if (L[v]) L[v]();
   }
 
   /* ---------------- Scan ---------------- */
@@ -117,6 +124,39 @@
     return '<div class="bar"><i style="width:' + pct + '%"></i></div>';
   }
 
+  async function loadMenu() {
+    var r = await sb.from('lk_menu').select('id, name, category, price, active, sort, foodics_id').order('category').order('sort').order('name');
+    menu = r.data || [];
+  }
+  function pickerHtml() {
+    var act = menu.filter(function (m) { return m.active; });
+    if (settings.ask_items === 'off' || !act.length) return '';
+    var cats = {}; act.forEach(function (m) { (cats[m.category] = cats[m.category] || []).push(m); });
+    return '<div class="picker"><div class="pick-head"><b>What did they order?</b> <span class="sub">optional · tap “−” to remove one</span> <button type="button" class="small ghost" id="pickClear">Clear</button></div>' +
+      Object.keys(cats).map(function (c) {
+        return '<div class="pick-cat">' + esc(c) + '</div><div class="chips">' + cats[c].map(function (m) {
+          return '<span class="chipw"><button type="button" class="chip" data-mid="' + m.id + '">' + esc(m.name) + '<i></i></button><button type="button" class="minus" data-minus="' + m.id + '" aria-label="Remove one" hidden>−</button></span>';
+        }).join('') + '</div>';
+      }).join('') +
+      '<label class="amt">Bill total (EGP)<input id="amount" inputmode="decimal" placeholder="auto from items"></label></div>';
+  }
+  function wirePicker() {
+    pick = {};
+    var box = $('#cust .picker'); if (!box) return;
+    var paint = function () {
+      box.querySelectorAll('.chip').forEach(function (b) { var q = pick[b.dataset.mid] || 0; b.classList.toggle('on', q > 0); b.querySelector('i').textContent = q ? '×' + q : ''; b.nextElementSibling.hidden = !q; });
+      var sum = 0, all = true; Object.keys(pick).forEach(function (id) { var m = menu.find(function (x) { return x.id === id; }); if (m && m.price != null) sum += m.price * pick[id]; else all = false; });
+      $('#amount').placeholder = Object.keys(pick).length && all ? String(sum) : 'auto from items';
+    };
+    box.onclick = function (e) {
+      var mi = e.target.closest('[data-minus]');
+      if (mi) { var id = mi.dataset.minus; if (pick[id] > 1) pick[id]--; else delete pick[id]; paint(); return; }
+      var b = e.target.closest('.chip'); if (b) { pick[b.dataset.mid] = (pick[b.dataset.mid] || 0) + 1; paint(); }
+      if (e.target.id === 'pickClear') { pick = {}; paint(); }
+    };
+    box.oncontextmenu = function (e) { var b = e.target.closest('.chip'); if (b) { e.preventDefault(); if (pick[b.dataset.mid] > 1) pick[b.dataset.mid]--; else delete pick[b.dataset.mid]; paint(); } };
+  }
+
   function showCustomer(c, note) {
     current = c;
     var el = $('#cust'); el.hidden = false;
@@ -127,16 +167,20 @@
       '<div class="count">' + c.orders + '<small>orders</small></div></div>' +
       '<div class="level">' + esc(settings.character) + ': <b>' + esc(c.orders ? c.level_name : 'not awake yet') + '</b> · ' + next + levelBar(c) + '</div>' +
       (c.pass_ok === false ? '<div class="note warn">This card on the phone is behind. An admin can press “Update card”.</div>' : '') +
+      (note ? '' : pickerHtml()) +
       '<button class="primary addbtn" id="addBtn">+1 order</button>' + (note || '') +
       (c.secrets && c.secrets.length ? '<details><summary>Secret orders they can ask for</summary><ul class="secrets">' + c.secrets.map(function (s) { return '<li><b>' + esc(s.name) + '</b>: ' + esc(s.order) + '</li>'; }).join('') + '</ul></details>' : '');
     $('#addBtn').onclick = function () { addVisit(false); };
+    wirePicker();
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   async function addVisit(force) {
     var b = $('#addBtn'); busy(b, true); b.textContent = 'Adding…';
     try {
-      var r = await fn('visit', { id: current.id, force: !!force });
+      var items = Object.keys(pick).map(function (id) { return { menu_id: id, qty: pick[id] }; });
+      var amt = $('#amount') ? $('#amount').value.trim() : '';
+      var r = await fn('visit', { id: current.id, force: !!force, items: items, amount: amt });
       if (r.ok === false && r.error === 'cooldown') {
         var n = '<div class="note warn">An order was added ' + r.minutes_ago + ' min ago. Wait ' + r.cooldown + ' min between orders for the same card.' +
           (me.role === 'admin' ? '<br><button type="button" class="small" id="forceBtn" style="margin-top:8px">Add anyway (admin)</button>' : '') + '</div>';
@@ -148,6 +192,7 @@
       var note = r.level_up
         ? '<div class="note up">🎉 <b>' + esc(settings.character) + ' levelled up: ' + esc(c.level_name) + '!</b><br>Tell them their new secret order: <b>' + esc(lv.secret) + '</b> — ' + esc(lv.order) + '</div>'
         : '<div class="note ok">✓ Added. Order ' + c.orders + '.' + (c.next_name ? ' ' + c.next_left + ' more to ' + esc(c.next_name) + '.' : '') + '</div>';
+      if (r.bonus) note += '<div class="note ok">⚡ Bonus +' + r.bonus + ': ' + esc((r.bonus_why || []).join(', ')) + '</div>';
       if (!r.pushed) note += '<div class="note warn">Saved, but the phone card did not update yet. An admin can press “Update card”.</div>';
       note += '<button class="ghost big" type="button" id="nextBtn" style="margin-top:12px">Scan next customer</button>';
       showCustomer(c, note);
@@ -177,36 +222,133 @@
     if ($('#copyBtn', el)) $('#copyBtn', el).onclick = function () { navigator.clipboard.writeText(url).then(function () { toast('Link copied'); }); };
   }
 
-  /* ---------------- Admin: overview ---------------- */
+  /* ---------------- Admin: dashboard ---------------- */
+  // Tooltip for every chart bar and dot (hover on desktop, tap on phones).
+  var tip = document.createElement('div'); tip.id = 'tip'; document.body.appendChild(tip);
+  document.addEventListener('pointermove', function (e) {
+    var el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) { tip.style.opacity = 0; return; }
+    tip.innerHTML = el.dataset.tip; tip.style.opacity = 1;
+    var x = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8), y = e.clientY - tip.offsetHeight - 12;
+    tip.style.left = x + 'px'; tip.style.top = (y < 8 ? e.clientY + 16 : y) + 'px';
+  });
+
+  function delta(cur, prev) {
+    cur = +cur || 0; prev = +prev || 0;
+    if (!prev) return cur ? '<span class="d up">new</span>' : '';
+    var p = Math.round((cur - prev) / prev * 100);
+    return '<span class="d ' + (p >= 0 ? 'up' : 'down') + '">' + (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + '%</span>';
+  }
+  function kpi(label, value, d, help) { return '<div class="tile"><span>' + label + '</span><b>' + value + '</b>' + (d || '') + (help ? '<small>' + help + '</small>' : '') + '</div>'; }
+  function bars(rows, key, fmt, label) {
+    var max = Math.max.apply(null, rows.map(function (r) { return +r[key] || 0; }).concat([1]));
+    var total = rows.reduce(function (a, r) { return a + (+r[key] || 0); }, 0);
+    return '<div class="chart">' + rows.map(function (r) {
+      var v = +r[key] || 0;
+      return '<div class="col" data-tip="<b>' + esc(label(r)) + '</b><br>' + esc(fmt(v)) + '"><i style="height:' + (v / max * 100) + '%"></i></div>';
+    }).join('') + '</div><div class="axis"><span>' + esc(label(rows[0] || {})) + '</span><span>' + (total ? 'max ' + esc(fmt(max)) : 'no data yet') + '</span><span>' + esc(label(rows[rows.length - 1] || {})) + '</span></div>';
+  }
+  function dayLabel(r) { if (!r.d) return ''; var d = new Date(r.d + 'T12:00:00'); return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }
+  function wa(c, text) { return 'https://wa.me/2' + c.phone + '?text=' + encodeURIComponent(text); }
+
   async function loadOverview() {
-    var el = $('#v-overview'); el.innerHTML = '<div class="card">Loading…</div>';
-    var r = await sb.rpc('lk_stats');
-    if (r.error) { el.innerHTML = '<div class="card msg">' + esc(r.error.message) + '</div>'; return; }
-    var s = r.data;
-    var tile = function (v, t) { return '<div class="tile"><b>' + v + '</b><span>' + t + '</span></div>'; };
-    // last 30 days, filling empty days
-    var map = {}; (s.by_day || []).forEach(function (d) { map[d.d] = d.v; });
-    var days = [], now = new Date();
-    for (var i = 29; i >= 0; i--) { var d = new Date(now); d.setDate(now.getDate() - i); var k = d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); days.push({ k: k, v: +map[k] || 0 }); }
-    var max = Math.max.apply(null, days.map(function (d) { return d.v; }).concat([1]));
-    // customers per level
+    var el = $('#v-overview');
+    if (!el.innerHTML) el.innerHTML = '<div class="card">Loading…</div>';
+    var res = await Promise.all([sb.rpc('lk_dash', { p_days: range }), sb.from('lk_customers').select('id, name, phone, code, orders, last_visit_at, created_at, share_url, pass_ok, source').limit(5000)]);
+    if (res[0].error) { el.innerHTML = '<div class="card msg">' + esc(res[0].error.message) + ' — run schema-2-menu.sql in Supabase.</div>'; return; }
+    var s = res[0].data, k = s.k, all = res[1].data || [];
+    customers = all;
+    var repeat = k.active ? Math.round(k.returning_active / k.active * 100) : 0;
+    // People to message
+    var close = all.filter(function (c) { var i = LEVEL_AT.findIndex(function (a) { return c.orders < a; }); return i > -1 && LEVEL_AT[i] - c.orders === 1 && c.orders > 0; })
+      .sort(function (a, b) { return new Date(b.last_visit_at || 0) - new Date(a.last_visit_at || 0); }).slice(0, 8);
+    var cold = all.filter(function (c) { return c.orders >= 2 && c.last_visit_at && (Date.now() - new Date(c.last_visit_at)) > 21 * 864e5; })
+      .sort(function (a, b) { return b.orders - a.orders; }).slice(0, 8);
     var lv = [0, 0, 0, 0, 0, 0];
-    Object.keys(s.by_orders || {}).forEach(function (o) { var n = +o, i = 0; LEVEL_AT.forEach(function (a, k) { if (n >= a) i = k + 1; }); lv[i] += s.by_orders[o]; });
+    Object.keys(s.by_orders || {}).forEach(function (o) { var n = +o, i = 0; LEVEL_AT.forEach(function (a, j) { if (n >= a) i = j + 1; }); lv[i] += s.by_orders[o]; });
     var lmax = Math.max.apply(null, lv.concat([1]));
     var names = ['Not awake (0)'].concat(settings.levels.map(function (l) { return l.name + ' (' + l.at + '+)'; }));
-    var smax = Math.max.apply(null, (s.by_staff || []).map(function (x) { return x.v; }).concat([1]));
+    var hours = []; for (var h = 9; h <= 26; h++) hours.push({ h: h % 24, n: (s.by_hour || {})[h % 24] || 0 });
+    var smax = Math.max.apply(null, (s.by_staff || []).map(function (x) { return x.orders; }).concat([1]));
+    var share = k.pos_revenue ? Math.round(k.pos_card_revenue / k.pos_revenue * 100) : null;
+    var person = function (c, sub, msg) {
+      return '<div class="person"><button type="button" class="linky" data-prof="' + c.id + '"><b>' + esc(c.name) + '</b><small>' + sub + '</small></button>' +
+        '<a class="button small" target="_blank" rel="noopener" href="' + esc(wa(c, msg)) + '">WhatsApp</a></div>';
+    };
+    var nextName = function (c) { var i = LEVEL_AT.findIndex(function (a) { return c.orders < a; }); return settings.levels[i] ? settings.levels[i].name : ''; };
+
     el.innerHTML =
-      '<div class="tiles">' + tile(s.customers, 'customers') + tile(s.customers_today, 'new today') + tile(s.visits_today, 'orders today') +
-      tile(s.visits_week, 'orders last 7 days') + tile(s.returning, 'came back (2+ orders)') + tile(s.visits_all, 'orders all time') + '</div>' +
-      (s.pass_failed ? '<div class="card note warn">' + s.pass_failed + ' card(s) on phones are behind. Open Customers and press “Update card”.</div>' : '') +
-      '<div class="card"><h3>Orders per day (last 30 days)</h3><div class="chart">' +
-      days.map(function (d) { return '<div title="' + d.k + ': ' + d.v + ' orders" style="height:' + (d.v / max * 100) + '%"></div>'; }).join('') +
-      '</div><div class="axis"><span>' + days[0].k.slice(5) + '</span><span>today</span></div></div>' +
-      '<div class="card"><h3>Customers at each ' + esc(settings.character) + ' level</h3>' +
-      lv.map(function (n, i) { return '<div class="hbar"><span>' + esc(names[i]) + '</span><i style="width:' + (n / lmax * 100) + '%"></i><em>' + n + '</em></div>'; }).join('') + '</div>' +
-      '<div class="card"><h3>Orders added per staff (last 7 days)</h3>' +
-      ((s.by_staff || []).length ? s.by_staff.map(function (x) { return '<div class="hbar"><span>' + esc(x.name) + '</span><i style="width:' + (x.v / smax * 100) + '%"></i><em>' + x.v + '</em></div>'; }).join('') : '<p class="sub">No orders yet.</p>') + '</div>';
+      '<div class="dash-head"><h2>Dashboard</h2><div class="seg">' + [7, 30, 90].map(function (d) { return '<button data-range="' + d + '" class="' + (d === range ? 'on' : '') + '">' + d + ' days</button>'; }).join('') + '</div></div>' +
+      (s.pass_failed ? '<div class="note warn">' + s.pass_failed + ' card(s) on phones are behind. Open Customers → the customer → “Update card”.</div>' : '') +
+      '<div class="tiles">' +
+        kpi('Card orders', num(k.orders), delta(k.orders, k.orders_prev)) +
+        kpi('Card holders spent', egp(k.revenue), delta(k.revenue, k.revenue_prev), k.orders_with_amount < k.orders ? 'amount on ' + k.orders_with_amount + ' of ' + k.orders + ' orders' : '') +
+        kpi('Average bill', egp(k.ticket), delta(k.ticket, k.ticket_prev)) +
+        kpi('Customers who ordered', num(k.active), delta(k.active, k.active_prev)) +
+        kpi('New card holders', num(k.new_customers), delta(k.new_customers, k.new_prev)) +
+        kpi('Came back', repeat + '%', '', 'of customers who ordered have 2+ orders') +
+        (share !== null ? kpi('Card share of Foodics sales', share + '%', '', egp(k.pos_card_revenue) + ' of ' + egp(k.pos_revenue)) : '') +
+      '</div>' +
+      '<div class="grid-2">' +
+        '<div class="card"><h3>Orders per day</h3>' + bars(s.by_day, 'orders', function (v) { return v + ' orders'; }, dayLabel) + '</div>' +
+        '<div class="card"><h3>Card holders’ spend per day</h3>' + bars(s.by_day, 'revenue', egp, dayLabel) + '</div>' +
+      '</div>' +
+      '<div class="grid-2">' +
+        '<div class="card"><h3>🔥 One order from levelling up</h3><p class="sub">Nudge them now: one more order unlocks a new look and secret order.</p>' +
+          (close.length ? close.map(function (c) { return person(c, c.orders + ' orders · next: ' + esc(nextName(c)), 'Hi ' + c.name.split(' ')[0] + '! ' + settings.character + ' is ONE order away from ' + nextName(c) + ' 👀 Your next order unlocks a new secret order at Lil Kitchen.'); }).join('') : '<p class="sub">Nobody right now.</p>') + '</div>' +
+        '<div class="card"><h3>🧊 Going cold</h3><p class="sub">2+ orders but nothing in 3 weeks.</p>' +
+          (cold.length ? cold.map(function (c) { return person(c, c.orders + ' orders · last ' + when(c.last_visit_at), 'Hi ' + c.name.split(' ')[0] + ', ' + settings.character + ' misses you 🥲 He is stuck at ' + c.orders + ' orders. Come by Lil Kitchen and wake him up!'); }).join('') : '<p class="sub">Nobody right now.</p>') + '</div>' +
+      '</div>' +
+      '<div class="card"><h3>What card holders order</h3>' +
+        ((s.top_items || []).length ? '<div class="tablewrap"><table><thead><tr><th>Item</th><th>Sold</th><th>Sales</th><th>Buyers</th><th data-tip="Share of the people who bought this item that have 2 or more orders">Came back</th></tr></thead><tbody>' +
+          s.top_items.map(function (x) { var m = Math.max.apply(null, s.top_items.map(function (y) { return +y.qty; })); return '<tr><td><b>' + esc(x.name) + '</b><div class="minibar"><i style="width:' + (x.qty / m * 100) + '%"></i></div></td><td>' + num(x.qty) + '</td><td>' + egp(x.revenue) + '</td><td>' + num(x.buyers) + '</td><td>' + (x.repeat_pct == null ? '—' : x.repeat_pct + '%') + '</td></tr>'; }).join('') + '</tbody></table></div>'
+          : '<p class="sub">No items yet. Add the menu in “Menu & rewards”, then staff tick what was ordered (or connect Foodics).</p>') + '</div>' +
+      '<div class="grid-2">' +
+        '<div class="card"><h3>Busiest hours</h3>' + bars(hours, 'n', function (v) { return v + ' orders'; }, function (r) { return r.h == null ? '' : (r.h % 12 || 12) + (r.h < 12 ? ' am' : ' pm'); }) + '</div>' +
+        '<div class="card"><h3>Customers at each ' + esc(settings.character) + ' level</h3>' +
+          lv.map(function (n, i) { return '<div class="hbar" data-tip="' + esc(names[i]) + ': ' + n + ' customers"><span>' + esc(names[i]) + '</span><i style="width:' + (n / lmax * 100) + '%"></i><em>' + n + '</em></div>'; }).join('') + '</div>' +
+      '</div>' +
+      '<div class="grid-2">' +
+        '<div class="card"><h3>Orders added by</h3>' + ((s.by_staff || []).length ? s.by_staff.map(function (x) { return '<div class="hbar" data-tip="' + esc(x.name) + ': ' + x.orders + ' orders, ' + egp(x.revenue) + '"><span>' + esc(x.name) + '</span><i style="width:' + (x.orders / smax * 100) + '%"></i><em>' + x.orders + '</em></div>'; }).join('') : '<p class="sub">No orders yet.</p>') + '</div>' +
+        '<div class="card"><h3>All time</h3><div class="tiles tight">' + kpi('Card holders', num(k.customers)) + kpi('Card orders', num(k.orders_all)) + kpi('Card holders spent', egp(k.revenue_all)) + kpi('Have 2+ orders', num(k.returning_all)) + '</div></div>' +
+      '</div>';
+    el.querySelectorAll('[data-range]').forEach(function (b) { b.onclick = function () { range = +b.dataset.range; loadOverview(); }; });
   }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-prof]'); if (!b) return;
+    var c = customers.find(function (x) { return x.id === b.dataset.prof; }); if (c) profile(c);
+  });
+
+  /* ---------------- Customer profile ---------------- */
+  async function profile(c) {
+    var d = $('#dlg'); d.classList.add('wide');
+    $('#dlgBody').innerHTML = '<p>Loading…</p>'; if (!d.open) d.showModal();
+    var r = await sb.from('lk_visits').select('id, created_at, staff_name, delta, bonus, amount, source, branch, undone, note, lk_visit_items(name, qty, price)').eq('customer_id', c.id).order('id', { ascending: false }).limit(200);
+    var v = (r.data || []).filter(function (x) { return !x.undone; });
+    var real = v.filter(function (x) { return x.source !== 'admin'; });
+    var spend = real.reduce(function (a, x) { return a + (+x.amount || 0); }, 0), withAmt = real.filter(function (x) { return x.amount != null; }).length;
+    var fav = {}; real.forEach(function (x) { (x.lk_visit_items || []).forEach(function (i) { fav[i.name] = (fav[i.name] || 0) + i.qty; }); });
+    var favs = Object.keys(fav).sort(function (a, b) { return fav[b] - fav[a]; }).slice(0, 4);
+    var gaps = []; for (var i = 0; i < real.length - 1; i++) gaps.push((new Date(real[i].created_at) - new Date(real[i + 1].created_at)) / 864e5);
+    var every = gaps.length ? Math.round(gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length) : null;
+    var lvl = levelName(c.orders);
+    $('#dlgBody').innerHTML =
+      '<div class="cust-head"><div><h2>' + esc(c.name) + '</h2><div class="sub">' + esc(c.phone) + ' · ' + esc(c.code) + ' · joined ' + when(c.created_at) + (c.source === 'join' ? ' (self)' : '') + '</div></div><div class="count">' + c.orders + '<small>' + esc(lvl) + '</small></div></div>' +
+      '<div class="tiles tight">' + kpi('Spent', egp(spend), '', withAmt < real.length ? 'amount on ' + withAmt + ' of ' + real.length : '') + kpi('Average bill', withAmt ? egp(spend / withAmt) : '—') +
+        kpi('Comes every', every ? every + ' days' : '—') + kpi('Last order', when(c.last_visit_at)) + '</div>' +
+      (favs.length ? '<p><b>Favourites:</b> ' + favs.map(function (n) { return esc(n) + ' ×' + fav[n]; }).join(' · ') + '</p>' : '') +
+      '<div class="btns"><button type="button" id="pEdit">Edit</button><button type="button" id="pSync">Update card</button>' +
+        '<a class="button" target="_blank" rel="noopener" href="' + esc(wa(c, 'Hi ' + c.name.split(' ')[0] + '! ')) + '">WhatsApp</a>' + (c.share_url ? '<a class="button" target="_blank" rel="noopener" href="' + esc(c.share_url) + '">Card link</a>' : '') + '</div>' +
+      '<h3>History</h3><div class="history">' + ((r.data || []).length ? r.data.map(function (x) {
+        var items = (x.lk_visit_items || []).map(function (i) { return esc(i.name) + (i.qty > 1 ? ' ×' + i.qty : ''); }).join(', ');
+        return '<div class="hrow' + (x.undone ? ' undone' : '') + '"><div><b>' + (x.delta > 0 ? '+' : '') + x.delta + '</b>' + (x.bonus ? ' <span class="tag ok">bonus ' + x.bonus + '</span>' : '') + ' <small>' + when(x.created_at) + ' · ' + esc(x.staff_name || x.source) + (x.branch ? ' · ' + esc(x.branch) : '') + '</small>' +
+          (items ? '<div class="sub">' + items + '</div>' : '') + (x.note ? '<div class="sub">' + esc(x.note) + '</div>' : '') + '</div><div>' + (x.amount != null ? egp(x.amount) : '') + '</div></div>';
+      }).join('') : '<p class="sub">No orders yet.</p>') + '</div>' +
+      '<button style="width:100%;margin-top:10px" class="ghost">Close</button>';
+    $('#pEdit').onclick = function () { d.classList.remove('wide'); editCustomer(c); };
+    $('#pSync').onclick = async function () { busy(this, true); try { var x = await fn('resync', { id: c.id }); toast(x.pushed ? 'Card updated' : 'The card did not update. Try again later.'); } catch (e) { toast(say(e)); } busy(this, false); };
+  }
+  $('#dlg').addEventListener('close', function () { $('#dlg').classList.remove('wide'); });
 
   /* ---------------- Admin: customers ---------------- */
   async function loadCustomers() {
@@ -230,7 +372,7 @@
       }).join('') + '</tbody></table>' + (rows.length > 500 ? '<p class="sub">Showing the first 500. Search to narrow.</p>' : '');
   }
   $('#cSearch').addEventListener('input', drawCustomers);
-  $('#cTable').addEventListener('click', function (e) { var tr = e.target.closest('tr[data-id]'); if (tr) editCustomer(customers.find(function (c) { return c.id === tr.dataset.id; })); });
+  $('#cTable').addEventListener('click', function (e) { var tr = e.target.closest('tr[data-id]'); if (tr) profile(customers.find(function (c) { return c.id === tr.dataset.id; })); });
   $('#cCsv').addEventListener('click', function () {
     var head = ['name', 'phone', 'code', 'orders', 'level', 'last_order', 'joined', 'source', 'card_link'];
     var q = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
@@ -239,7 +381,7 @@
     a.download = 'lilkitchen-customers-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
   });
 
-  function dialog(html, wire) { var d = $('#dlg'); $('#dlgBody').innerHTML = html; wire($('#dlgBody'), d); d.showModal(); }
+  function dialog(html, wire) { var d = $('#dlg'); d.classList.remove('wide'); $('#dlgBody').innerHTML = html; wire($('#dlgBody'), d); if (!d.open) d.showModal(); }
   function editCustomer(c) {
     dialog('<h2>' + esc(c.name) + '</h2><p class="sub">' + esc(c.code) + ' · joined ' + when(c.created_at) + '</p>' +
       '<label>Name<input name="name" value="' + esc(c.name) + '"></label><label>Mobile<input name="phone" value="' + esc(c.phone) + '"></label>' +
@@ -262,12 +404,13 @@
   /* ---------------- Admin: orders log ---------------- */
   async function loadVisits() {
     $('#vTable').innerHTML = 'Loading…';
-    var r = await sb.from('lk_visits').select('id, created_at, staff_name, delta, orders_after, undone, note, lk_customers(name, code)').order('id', { ascending: false }).limit(300);
+    var r = await sb.from('lk_visits').select('id, created_at, staff_name, delta, bonus, orders_after, amount, source, undone, note, lk_customers(name, code), lk_visit_items(name, qty)').order('id', { ascending: false }).limit(300);
     if (r.error) { $('#vTable').innerHTML = '<p class="msg">' + esc(r.error.message) + '</p>'; return; }
-    $('#vTable').innerHTML = '<p class="sub">Last 300 changes</p><table><thead><tr><th>When</th><th>Customer</th><th>By</th><th>Change</th><th>Orders after</th><th></th></tr></thead><tbody>' +
+    $('#vTable').innerHTML = '<p class="sub">Last 300 changes</p><table><thead><tr><th>When</th><th>Customer</th><th>By</th><th>Change</th><th>Bill</th><th>Items</th><th>Orders after</th><th></th></tr></thead><tbody>' +
       r.data.map(function (v) {
         var c = v.lk_customers || {};
-        return '<tr class="' + (v.undone ? 'undone' : '') + '"><td>' + when(v.created_at) + '</td><td>' + esc(c.name || '(deleted)') + '</td><td>' + esc(v.staff_name || '—') + '</td><td>' + (v.delta > 0 ? '+' : '') + v.delta +
+        return '<tr class="' + (v.undone ? 'undone' : '') + '"><td>' + when(v.created_at) + '</td><td>' + esc(c.name || '(deleted)') + '</td><td>' + esc(v.staff_name || '—') + '</td><td>' + (v.delta > 0 ? '+' : '') + v.delta + (v.bonus ? ' <span class="tag ok">bonus</span>' : '') +
+          '</td><td>' + (v.amount != null ? egp(v.amount) : '—') + '</td><td class="wrap">' + esc((v.lk_visit_items || []).map(function (i) { return i.name + (i.qty > 1 ? ' ×' + i.qty : ''); }).join(', ')) +
           '</td><td>' + v.orders_after + '</td><td>' + (!v.undone && c.name ? '<button class="small" data-undo="' + v.id + '">Undo</button>' : (v.undone ? 'undone' : '')) + '</td></tr>';
       }).join('') + '</tbody></table>';
   }
@@ -347,6 +490,130 @@
       b.textContent = 'Update all cards'; busy(b, false);
       toast(bad ? bad + ' card(s) did not update.' : 'All cards updated');
     };
+  }
+
+
+  /* ---------------- Admin: menu & item rewards ---------------- */
+  async function loadMenuTab() {
+    await loadMenu();
+    var el = $('#v-menu'), rows = menu.slice();
+    var draw = function () {
+      var rules = (settings.rules || []).map(function (r) { return JSON.parse(JSON.stringify(r)); });
+      el.innerHTML =
+        '<div class="card"><h2>Menu</h2><p class="sub">Staff tap these when they add an order, so you see what card holders buy and can reward items.' +
+          (menu.some(function (m) { return m.foodics_id; }) ? ' Items marked Foodics come from Foodics.' : '') + '</p>' +
+          '<label class="check"><input type="checkbox" id="askItems" ' + (settings.ask_items !== 'off' ? 'checked' : '') + '> Show the menu on the staff screen when adding an order</label>' +
+          '<div class="tablewrap"><table class="edit"><thead><tr><th>Item</th><th>Category</th><th>Price</th><th>On</th><th></th></tr></thead><tbody>' +
+          rows.map(function (m, i) {
+            return '<tr data-i="' + i + '"><td><input data-k="name" value="' + esc(m.name) + '"></td><td><input data-k="category" value="' + esc(m.category) + '" list="cats"></td>' +
+              '<td><input data-k="price" inputmode="decimal" value="' + (m.price == null ? '' : m.price) + '"></td><td><input type="checkbox" data-k="active" ' + (m.active ? 'checked' : '') + '></td>' +
+              '<td>' + (m.foodics_id ? '<span class="tag">Foodics</span>' : '') + ' <button type="button" class="small danger" data-del="' + i + '">✕</button></td></tr>';
+          }).join('') + '</tbody></table></div>' +
+          '<datalist id="cats">' + Array.from(new Set(rows.map(function (m) { return m.category; }))).map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>' +
+          '<div class="btns" style="margin-top:10px"><button type="button" id="mAdd">+ Add item</button><button type="button" id="mPaste">Paste a list</button><button type="button" class="primary" id="mSave">Save menu</button></div><p class="msg" id="mMsg"></p></div>' +
+
+        '<div class="card"><h2>Item rewards</h2><p class="sub">Push the items you want to sell. Bonuses move ' + esc(settings.character) + ' forward faster and show on the back of the card.</p>' +
+          (rules.length ? '' : '<p class="sub">No item rewards yet. Ideas: “The Hulk counts double”, “Try 4 different sandwiches → +3”.</p>') +
+          '<div id="rules">' + rules.map(function (r, i) { return ruleHtml(r, i); }).join('') + '</div>' +
+          '<div class="btns"><button type="button" id="rAddX">+ “This item counts extra”</button><button type="button" id="rAddC">+ “Try different items” challenge</button></div>' +
+          '<div class="btns" style="margin-top:8px"><button type="button" class="primary" id="rSave">Save rewards</button></div><p class="msg" id="rMsg"></p></div>';
+
+      var readRows = function () {
+        el.querySelectorAll('table.edit tbody tr').forEach(function (tr) {
+          var m = rows[+tr.dataset.i];
+          tr.querySelectorAll('[data-k]').forEach(function (inp) { m[inp.dataset.k] = inp.type === 'checkbox' ? inp.checked : inp.value; });
+        });
+      };
+      var readRules = function () {
+        return Array.prototype.map.call(el.querySelectorAll('.rule'), function (box) {
+          return {
+            id: box.dataset.id, kind: box.dataset.kind, label: box.querySelector('[data-r=label]').value,
+            bonus: +box.querySelector('[data-r=bonus]').value, need: box.querySelector('[data-r=need]') ? +box.querySelector('[data-r=need]').value : 1,
+            active: box.querySelector('[data-r=active]').checked,
+            items: Array.prototype.map.call(box.querySelectorAll('[data-item]:checked'), function (x) { return x.dataset.item; })
+          };
+        });
+      };
+      $('#mAdd').onclick = function () { readRows(); rows.push({ name: '', category: rows.length ? rows[rows.length - 1].category : 'Sandwiches', price: '', active: true }); draw(); };
+      $('#mPaste').onclick = function () {
+        var txt = prompt('One item per line:  Name, Category, Price\ne.g.  The Hulk, Sandwiches, 185'); if (!txt) return;
+        readRows();
+        txt.split('\n').forEach(function (line) { var p = line.split(/[,\t;]/).map(function (x) { return x.trim(); }); if (p[0]) rows.push({ name: p[0], category: p[1] || 'Other', price: (p[2] || '').replace(/[^\d.]/g, ''), active: true }); });
+        draw();
+      };
+      el.querySelectorAll('[data-del]').forEach(function (b) {
+        b.onclick = async function () {
+          readRows(); var m = rows[+b.dataset.del];
+          if (m.id) { if (!confirm('Delete ' + m.name + '? Past orders keep the name.')) return; try { await fn('menu_delete', { id: m.id }); } catch (e) { toast(say(e)); return; } }
+          rows.splice(+b.dataset.del, 1); draw();
+        };
+      });
+      $('#mSave').onclick = async function () {
+        readRows(); var b = this; busy(b, true); $('#mMsg').textContent = '';
+        try {
+          await fn('menu_save', { items: rows.filter(function (m) { return String(m.name).trim(); }).map(function (m, i) { return { id: m.id, name: m.name, category: m.category, price: m.price, active: m.active, sort: i }; }) });
+          var ask = $('#askItems').checked ? 'optional' : 'off';
+          if (ask !== settings.ask_items) { var s2 = await fn('settings_save', { data: Object.assign({}, settings, { ask_items: ask }) }); settings = s2.data; }
+          toast('Menu saved'); loadMenuTab();
+        } catch (e) { $('#mMsg').textContent = say(e); busy(b, false); }
+      };
+      var addRule = function (kind) {
+        settings.rules = readRules().concat([{ id: 'r' + Date.now().toString(36), kind: kind, label: kind === 'extra' ? 'Counts double' : 'Try 4 different', items: [], need: 4, bonus: kind === 'extra' ? 1 : 3, active: true }]);
+        draw();
+      };
+      $('#rAddX').onclick = function () { addRule('extra'); };
+      $('#rAddC').onclick = function () { addRule('collect'); };
+      el.querySelectorAll('[data-rdel]').forEach(function (b) { b.onclick = function () { var r = readRules(); r.splice(+b.dataset.rdel, 1); settings.rules = r; draw(); }; });
+      $('#rSave').onclick = async function () {
+        var b = this, r = readRules(); $('#rMsg').textContent = '';
+        if (r.some(function (x) { return !x.items.length; })) { $('#rMsg').textContent = 'Tick at least one item in every reward.'; return; }
+        if (r.some(function (x) { return x.kind === 'collect' && x.need > x.items.length; })) { $('#rMsg').textContent = 'A challenge needs at least as many items ticked as “different items to try”.'; return; }
+        busy(b, true);
+        try { var s2 = await fn('settings_save', { data: Object.assign({}, settings, { rules: r }) }); settings = s2.data; toast('Rewards saved. Cards show them after the next order.'); draw(); }
+        catch (e) { $('#rMsg').textContent = say(e); busy(b, false); }
+      };
+    };
+    draw();
+  }
+  function ruleHtml(r, i) {
+    var act = menu.filter(function (m) { return m.active || r.items.indexOf(m.id) > -1; });
+    var cats = {}; act.forEach(function (m) { (cats[m.category] = cats[m.category] || []).push(m); });
+    return '<div class="rule" data-id="' + esc(r.id) + '" data-kind="' + r.kind + '"><div class="rule-head"><b>' + (r.kind === 'extra' ? '⚡ Counts extra' : '🎯 Try different items') + '</b>' +
+      '<label class="check"><input type="checkbox" data-r="active" ' + (r.active !== false ? 'checked' : '') + '> On</label><button type="button" class="small danger" data-rdel="' + i + '">Remove</button></div>' +
+      '<div class="grid2"><label>Name on the card<input data-r="label" maxlength="40" value="' + esc(r.label) + '"></label>' +
+      (r.kind === 'collect' ? '<label>Different items to try<input data-r="need" type="number" min="1" max="30" value="' + r.need + '"></label>' : '<input type="hidden" data-r="need" value="1">') +
+      '<label>' + (r.kind === 'extra' ? 'Extra orders each time' : 'Bonus orders when done (once)') + '<input data-r="bonus" type="number" min="1" max="10" value="' + r.bonus + '"></label></div>' +
+      '<div class="sub">' + (r.kind === 'extra' ? 'Ordering any of these adds the extra:' : 'Count these items:') + '</div>' +
+      (act.length ? Object.keys(cats).map(function (c) { return '<div class="pick-cat">' + esc(c) + '</div><div class="chips">' + cats[c].map(function (m) {
+        return '<label class="chip check"><input type="checkbox" data-item="' + m.id + '" ' + (r.items.indexOf(m.id) > -1 ? 'checked' : '') + '> ' + esc(m.name) + '</label>'; }).join('') + '</div>'; }).join('')
+        : '<p class="msg">Add and save the menu first.</p>') + '</div>';
+  }
+
+  /* ---------------- Admin: Foodics ---------------- */
+  async function loadFoodics() {
+    var el = $('#v-foodics'); el.innerHTML = '<div class="card">Loading…</div>';
+    var s;
+    try { s = await fn('foodics_status'); } catch (e) { el.innerHTML = '<div class="card msg">' + esc(say(e)) + ' — run schema-2-menu.sql and redeploy the function.</div>'; return; }
+    var copy = function (label, val) { return '<label>' + label + '<div class="row"><input readonly value="' + esc(val) + '"><button type="button" class="small" data-copy="' + esc(val) + '">Copy</button></div></label>'; };
+    var email = 'Hello Foodics team,\n\nWe are Stampet, a digital loyalty card (Apple/Google Wallet) for restaurants in Egypt. Our client Lil Kitchen uses Foodics and we would like to connect.\n\n' +
+      'Please create a developer app and a sandbox account for us.\n\nIntegration scope: loyalty (earn progress on closed orders with a customer phone, read menu/products, order items for reports).\n' +
+      'Scopes: general.read, orders.list, orders.get, customers.list\nRedirect URL: ' + s.redirect_url + '\nWebhook URL: ' + s.webhook_url + '\nWebhook events: order.created, order.updated, customer.order.created, customer.order.updated, menu.updated\n\nThank you,\nStampet';
+    el.innerHTML = '<div class="card"><h2>Foodics</h2>' +
+      (s.connected
+        ? '<div class="note ok">✓ Connected' + (s.business ? ' to <b>' + esc(s.business) + '</b>' : '') + ' (' + s.env + ') since ' + when(s.connected_at) + '.<br>Last order event: ' + when(s.last_event_at) + ' · Last menu sync: ' + when(s.last_sync_at) + '</div>' +
+          '<p>Every closed Foodics order with a card holder’s mobile counts on their card automatically, with the items and bill. Returned or voided orders are taken back.</p>' +
+          '<div class="btns"><button type="button" class="primary" id="fSync">Sync menu from Foodics</button><button type="button" class="danger" id="fOff">Disconnect</button></div>'
+        : s.ready
+          ? '<p>Foodics keys are set (' + s.env + '). Connect Lil Kitchen’s Foodics account:</p><button type="button" class="primary big" id="fGo">Connect Foodics</button>'
+          : '<p>When this is connected, Foodics orders count on the card by themselves (no scanning), and you see what every card holder orders.</p>' +
+            '<ol class="steps"><li>Check that Lil Kitchen uses Foodics as their cashier.</li><li>Email <b>support@foodics.com</b> the message below to get a developer app.</li>' +
+            '<li>When Foodics sends a Client ID and Client Secret, add them in Supabase → Edge Functions → Secrets as <code>FOODICS_CLIENT_ID</code> and <code>FOODICS_CLIENT_SECRET</code> (and <code>FOODICS_ENV</code> = <code>live</code> when going live).</li><li>Come back here and press Connect.</li></ol>' +
+            '<label>Email to Foodics<textarea readonly rows="9">' + esc(email) + '</textarea></label><button type="button" data-copy="' + esc(email) + '">Copy email</button>') +
+      '<h3>Links Foodics needs</h3>' + copy('Redirect URL', s.redirect_url) + copy('Webhook URL (keep private)', s.webhook_url) + '</div>';
+    el.querySelectorAll('[data-copy]').forEach(function (b) { b.onclick = function () { navigator.clipboard.writeText(b.dataset.copy).then(function () { toast('Copied'); }); }; });
+    if ($('#fGo')) $('#fGo').onclick = async function () { try { var r = await fn('foodics_start'); location.href = r.url; } catch (e) { toast(say(e)); } };
+    if ($('#fSync')) $('#fSync').onclick = async function () { var b = this; busy(b, true); try { var r = await fn('foodics_sync_menu'); toast(r.items + ' menu items synced'); await loadMenu(); } catch (e) { toast(say(e)); } busy(b, false); loadFoodics(); };
+    if ($('#fOff')) $('#fOff').onclick = async function () { if (!confirm('Disconnect Foodics? Orders stop counting automatically.')) return; try { await fn('foodics_disconnect'); loadFoodics(); } catch (e) { toast(say(e)); } };
   }
 
   /* ---------------- Admin: join poster ---------------- */

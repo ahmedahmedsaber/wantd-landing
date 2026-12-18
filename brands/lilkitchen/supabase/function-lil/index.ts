@@ -14,10 +14,21 @@
 // POST ?action=staff_update      admin    {user_id, name?, role?, active?, password?}
 // POST ?action=staff_delete      admin    {user_id}
 // POST ?action=settings_save     admin    {data}
+// POST ?action=menu_save         admin    {items:[{id?, name, category, price, active, sort}]}
+// POST ?action=menu_delete       admin    {id}
+// POST ?action=foodics_status    admin    {}                        connection + webhook URL
+// POST ?action=foodics_start     admin    {}                        returns the Foodics authorize URL
+// GET  ?action=foodics_callback  Foodics  (OAuth redirect)
+// POST ?action=foodics_webhook&k=KEY  Foodics  order events → card progress, items, sales
+// POST ?action=foodics_sync_menu admin    {}                        pull the menu from Foodics
+// POST ?action=foodics_disconnect admin   {}
 //
 // Secrets (Dashboard → Edge Functions → Secrets):
 //   WALLETWALLET_API_KEY   ww_live_...   (Pro plan: live updates and images)
 //   LIL_SITE_URL           https://lilkitchen.wantdeg.com   (card images are served from /img/)
+//   FOODICS_CLIENT_ID      } only once Foodics gives you a developer app
+//   FOODICS_CLIENT_SECRET  }
+//   FOODICS_ENV            sandbox | live   (default sandbox)
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
 
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
@@ -26,6 +37,9 @@ const WW_KEY = Deno.env.get('WALLETWALLET_API_KEY') ?? '';
 const SITE = (Deno.env.get('LIL_SITE_URL') ?? 'https://lilkitchen.wantdeg.com').replace(/\/+$/, '');
 const WW = 'https://api.walletwallet.dev/api/passes';
 const STAFF_DOMAIN = 'staff.lilkitchen.wantdeg.com'; // usernames become username@this (never emailed)
+const FOODICS_LIVE = (Deno.env.get('FOODICS_ENV') ?? 'sandbox') === 'live';
+const FOODICS_API = FOODICS_LIVE ? 'https://api.foodics.com' : 'https://api-sandbox.foodics.com';
+const FOODICS_CONSOLE = FOODICS_LIVE ? 'https://console.foodics.com' : 'https://console-sandbox.foodics.com';
 const STRIPS = 35; // img/strip1..35 have the progress bar drawn in; the level thresholds match them
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -46,8 +60,11 @@ class Oops extends Error {
 /* ---------------- Settings (texts are editable in the admin; thresholds are fixed to the images) ------------ */
 
 type Level = { at: number; name: string; place: string; secret: string; order: string; msg: string; back: string };
+// Item rewards: 'extra' = ordering any of these items adds bonus progress every time;
+// 'collect' = trying `need` different items from the list gives a one-time bonus.
+type Rule = { id: string; kind: 'extra' | 'collect'; label: string; items: string[]; need: number; bonus: number; active: boolean };
 type Settings = {
-  character: string; cooldown_min: number; join_open: boolean;
+  character: string; cooldown_min: number; join_open: boolean; ask_items: 'optional' | 'off'; rules: Rule[];
   instagram: string; order_url: string; hotline: string; how: string; welcome: string;
   levels: Level[];
 };
@@ -55,6 +72,8 @@ export const DEFAULTS: Settings = {
   character: 'Semsem',
   cooldown_min: 20,
   join_open: true,
+  ask_items: 'optional',
+  rules: [],
   instagram: 'https://www.instagram.com/lilkitchen.eg',
   order_url: 'https://online.lilkitchen.shop',
   hotline: '19377',
@@ -85,6 +104,7 @@ async function settings(): Promise<Settings> {
   const s = { ...DEFAULTS, ...((data?.data as Partial<Settings>) ?? {}) };
   const lv = Array.isArray(s.levels) && s.levels.length === DEFAULTS.levels.length ? s.levels : DEFAULTS.levels;
   s.levels = lv.map((l, i) => ({ ...DEFAULTS.levels[i], ...l, at: THRESHOLDS[i] }));
+  s.rules = Array.isArray(s.rules) ? s.rules : [];
   return s;
 }
 
@@ -98,7 +118,7 @@ export function levelIndex(n: number, s: Settings) {
   return i;
 }
 
-export function passBody(c: { code: string; name: string; orders: number }, s: Settings, note?: string) {
+export function passBody(c: { code: string; name: string; orders: number }, s: Settings, note?: string, extra: { label: string; value: string }[] = []) {
   const n = Math.max(0, c.orders);
   const i = levelIndex(n, s);
   const lv = s.levels[i];
@@ -121,6 +141,7 @@ export function passBody(c: { code: string; name: string; orders: number }, s: S
   const back = [
     { label: '🤫 SECRET MESSAGE', value: unlocked ? lv.back : `Your first order wakes ${s.character} up. Then flip this card again.` },
     { label: ('🔓 SECRET ORDER: ' + lv.secret).toUpperCase().slice(0, 64), value: unlocked ? lv.order : 'Opens with your first order.' },
+    ...extra,
     { label: 'Card holder', value: c.name },
     { label: 'Card code', value: c.code },
     { label: 'How it works', value: s.how },
@@ -161,10 +182,29 @@ async function ww(method: string, url: string, body?: unknown) {
   try { return JSON.parse(t); } catch { return {}; }
 }
 
+async function challengeFields(customerId: string, s: Settings) {
+  const out: { label: string; value: string }[] = [];
+  const rules = s.rules.filter((r) => r.active);
+  if (!rules.length) return out;
+  const { data: tried } = await db.from('lk_visit_items').select('menu_id').eq('customer_id', customerId).not('menu_id', 'is', null);
+  const { data: done } = await db.from('lk_rule_done').select('rule_id').eq('customer_id', customerId);
+  const have = new Set((tried ?? []).map((x) => x.menu_id as string));
+  const fin = new Set((done ?? []).map((x) => x.rule_id as string));
+  for (const r of rules.slice(0, 3)) {
+    if (r.kind === 'collect') {
+      const got = Math.min(r.need, r.items.filter((i) => have.has(i)).length);
+      out.push({ label: ('🎯 ' + r.label).toUpperCase().slice(0, 64), value: fin.has(r.id) ? `Done! +${r.bonus} bonus added.` : `${got} of ${r.need} tried. Finish it for +${r.bonus}.` });
+    } else {
+      out.push({ label: ('⚡ ' + r.label).toUpperCase().slice(0, 64), value: `Counts +${r.bonus} extra every time you order it.` });
+    }
+  }
+  return out;
+}
+
 async function pushCard(c: { id: string; code: string; name: string; orders: number; serial: string | null }, s: Settings, note?: string) {
   if (!c.serial) return false;
   try {
-    await ww('PUT', `${WW}/${c.serial}`, passBody(c, s, note));
+    await ww('PUT', `${WW}/${c.serial}`, passBody(c, s, note, await challengeFields(c.id, s)));
     await db.from('lk_customers').update({ pass_ok: true }).eq('id', c.id);
     return true;
   } catch (e) {
@@ -272,6 +312,70 @@ function withLevel(c: Record<string, unknown>, s: Settings) {
   };
 }
 
+type Item = { menu_id: string | null; name: string; qty: number; price: number | null };
+
+// Turn [{menu_id, qty}] from the staff screen into clean items using the real menu.
+async function itemsFrom(raw: unknown): Promise<Item[]> {
+  const list = Array.isArray(raw) ? raw.slice(0, 40) : [];
+  const ids = [...new Set(list.map((x) => String((x as Record<string, unknown>)?.menu_id ?? '')).filter(Boolean))];
+  if (!ids.length) return [];
+  const { data: menu } = await db.from('lk_menu').select('id, name, price').in('id', ids);
+  const byId = new Map((menu ?? []).map((m) => [m.id, m]));
+  const out: Item[] = [];
+  for (const x of list as Record<string, unknown>[]) {
+    const m = byId.get(String(x?.menu_id ?? ''));
+    if (!m) continue;
+    out.push({ menu_id: m.id, name: m.name, qty: Math.min(50, Math.max(1, Math.floor(Number(x.qty) || 1))), price: m.price });
+  }
+  return out;
+}
+
+// Work out bonus progress from item rewards. Returns the bonus and which one-time rules finished.
+async function bonusFor(customerId: string, items: Item[], s: Settings) {
+  let bonus = 0; const why: string[] = []; const finished: string[] = [];
+  const rules = s.rules.filter((r) => r.active && r.items.length);
+  if (!rules.length || !items.length) return { bonus, why, finished };
+  const now = new Set(items.map((i) => i.menu_id).filter(Boolean) as string[]);
+  let before: Set<string> | null = null, done: Set<string> | null = null;
+  for (const r of rules) {
+    if (r.kind === 'extra') {
+      if (r.items.some((i) => now.has(i))) { bonus += r.bonus; why.push(r.label); }
+      continue;
+    }
+    if (!before) {
+      const { data } = await db.from('lk_visit_items').select('menu_id').eq('customer_id', customerId).not('menu_id', 'is', null);
+      before = new Set((data ?? []).map((x) => x.menu_id as string));
+      const { data: d2 } = await db.from('lk_rule_done').select('rule_id').eq('customer_id', customerId);
+      done = new Set((d2 ?? []).map((x) => x.rule_id as string));
+    }
+    if (done!.has(r.id)) continue;
+    const got = r.items.filter((i) => before!.has(i) || now.has(i)).length;
+    if (got >= r.need) { bonus += r.bonus; why.push(r.label); finished.push(r.id); }
+  }
+  return { bonus: Math.min(bonus, 20), why, finished };
+}
+
+// Shared by the staff scan and Foodics: add one order (+bonus) with its items, then update the card.
+async function addOrder(c: Record<string, any>, s: Settings, o: {
+  staff: string | null; staffName: string; items: Item[]; amount: number | null; source: string; ext?: string | null; branch?: string | null;
+}) {
+  const { bonus, why, finished } = await bonusFor(c.id, o.items, s);
+  const { data: up, error } = await db.rpc('lk_add_visit2', {
+    p_id: c.id, p_staff: o.staff, p_staff_name: o.staffName, p_delta: 1 + bonus, p_bonus: bonus,
+    p_amount: o.amount, p_source: o.source, p_ext: o.ext ?? null, p_branch: o.branch ?? null,
+    p_items: o.items, p_note: why.length ? 'Bonus: ' + why.join(', ') : null,
+  });
+  if (error) { if (error.code === '23505') throw new Oops('duplicate'); throw error; }
+  const res = up as { orders: number; visit_id: number };
+  if (finished.length) await db.from('lk_rule_done').insert(finished.map((rule_id) => ({ customer_id: c.id, rule_id, visit_id: res.visit_id })));
+  const fresh: any = { ...c, orders: res.orders, last_visit_at: new Date().toISOString() };
+  const before = levelIndex(c.orders, s), after = levelIndex(fresh.orders, s);
+  const levelUp = after > before || (c.orders === 0 && fresh.orders >= 1);
+  const note = !levelUp && bonus ? `Bonus +${bonus}: ${why.join(', ')}! ${fresh.orders} orders now.` : undefined;
+  const pushed = await pushCard(fresh, s, note);
+  return { pushed, levelUp, bonus, why, fresh: { ...fresh, pass_ok: pushed } };
+}
+
 async function visit(b: Record<string, unknown>, w: Who) {
   const s = await settings();
   const { data: c } = await db.from('lk_customers').select(CUSTOMER_COLS).eq('id', String(b.id ?? '')).maybeSingle();
@@ -281,13 +385,12 @@ async function visit(b: Record<string, unknown>, w: Who) {
     const mins = (Date.now() - new Date(c.last_visit_at).getTime()) / 60000;
     if (mins < cool) return json({ ok: false, error: 'cooldown', minutes_ago: Math.floor(mins), cooldown: cool, customer: withLevel(c, s) });
   }
-  // Atomic +1 even if two cashiers scan at once.
-  const { data: up, error } = await db.rpc('lk_add_visit', { p_id: c.id, p_staff: w.id, p_staff_name: w.name });
-  if (error) throw error;
-  const fresh = { ...c, orders: up as number, last_visit_at: new Date().toISOString() };
-  const before = levelIndex(c.orders, s), after = levelIndex(fresh.orders, s);
-  const pushed = await pushCard(fresh, s);
-  return json({ ok: true, pushed, level_up: after > before || (c.orders === 0 && fresh.orders >= 1), customer: withLevel({ ...fresh, pass_ok: pushed }, s) });
+  const items = await itemsFrom(b.items);
+  let amount: number | null = b.amount === '' || b.amount == null ? null : Number(b.amount);
+  if (amount !== null && (!Number.isFinite(amount) || amount < 0 || amount > 100000)) throw new Oops('bad_amount');
+  if (amount === null && items.length && items.every((i) => i.price != null)) amount = items.reduce((a, i) => a + i.qty * (i.price ?? 0), 0);
+  const r = await addOrder(c, s, { staff: w.id, staffName: w.name, items, amount, source: 'scan' });
+  return json({ ok: true, pushed: r.pushed, level_up: r.levelUp, bonus: r.bonus, bonus_why: r.why, customer: withLevel(r.fresh, s) });
 }
 
 async function customerUpdate(b: Record<string, unknown>) {
@@ -326,6 +429,7 @@ async function visitUndo(b: Record<string, unknown>) {
   if (!c) throw new Oops('not_found', 404);
   const orders = Math.max(0, c.orders - v.delta);
   await db.from('lk_visits').update({ undone: true }).eq('id', v.id);
+  await db.from('lk_rule_done').delete().eq('visit_id', v.id);
   const { data } = await db.from('lk_customers').update({ orders }).eq('id', c.id).select(CUSTOMER_COLS).single();
   const pushed = await pushCard(data!, await settings());
   return json({ ok: true, pushed });
@@ -381,6 +485,17 @@ async function settingsSave(b: Record<string, unknown>) {
   clean.character = txt(clean.character, 24) || DEFAULTS.character;
   clean.cooldown_min = Math.min(720, Math.max(0, Math.floor(Number(clean.cooldown_min) || 0)));
   clean.join_open = !!clean.join_open;
+  clean.ask_items = d.ask_items === 'off' ? 'off' : 'optional';
+  const rules = Array.isArray(d.rules) ? d.rules.slice(0, 12) : [];
+  clean.rules = rules.map((r, i) => ({
+    id: txt(r?.id, 40) || crypto.randomUUID().slice(0, 8) + i,
+    kind: r?.kind === 'collect' ? 'collect' : 'extra',
+    label: txt(r?.label, 40) || 'Item reward',
+    items: (Array.isArray(r?.items) ? r.items : []).map((x) => txt(x, 40)).filter(Boolean).slice(0, 60),
+    need: Math.min(30, Math.max(1, Math.floor(Number(r?.need) || 1))),
+    bonus: Math.min(10, Math.max(1, Math.floor(Number(r?.bonus) || 1))),
+    active: r?.active !== false,
+  }));
   for (const k of ['instagram', 'order_url', 'hotline'] as const) clean[k] = txt(clean[k], 200);
   clean.how = txt(clean.how, 250) || DEFAULTS.how;
   clean.welcome = txt(clean.welcome, 200) || DEFAULTS.welcome;
@@ -398,14 +513,169 @@ async function settingsSave(b: Record<string, unknown>) {
   return json({ ok: true, data: clean });
 }
 
+
+/* ---------------- Menu ---------------- */
+
+async function menuSave(b: Record<string, unknown>) {
+  const list = Array.isArray(b.items) ? b.items.slice(0, 300) : [];
+  const txt = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
+  const rows = list.map((x: any, i) => {
+    const name = txt(x?.name, 80);
+    if (!name) throw new Oops('bad_item');
+    const price = x?.price === '' || x?.price == null ? null : Number(x.price);
+    if (price !== null && (!Number.isFinite(price) || price < 0 || price > 100000)) throw new Oops('bad_price');
+    const row: Record<string, unknown> = { name, category: txt(x?.category, 40) || 'Other', price, active: x?.active !== false, sort: Number.isFinite(+x?.sort) ? +x.sort : i };
+    if (x?.id) row.id = String(x.id);
+    return row;
+  });
+  const withId = rows.filter((r) => r.id), noId = rows.filter((r) => !r.id);
+  if (withId.length) { const { error } = await db.from('lk_menu').upsert(withId); if (error) throw error; }
+  if (noId.length) { const { error } = await db.from('lk_menu').insert(noId); if (error) throw error; }
+  return json({ ok: true });
+}
+
+/* ---------------- Foodics ---------------- */
+// Docs: developers.foodics.com/guides/partnership_authentication_process, apidocs.foodics.com/core/webhooks.html
+
+async function foodicsRow() {
+  const { data } = await db.from('lk_foodics').select('*').eq('id', 1).maybeSingle();
+  return data as Record<string, any> | null;
+}
+async function fapi(token: string, path: string) {
+  const r = await fetch(`${FOODICS_API}/v5${path}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+  if (!r.ok) { console.error('foodics', path, r.status, (await r.text()).slice(0, 300)); throw new Oops('foodics_error', 502); }
+  return await r.json();
+}
+const fnUrl = (req: Request) => {
+  const name = new URL(req.url).pathname.split('/').filter(Boolean).pop() ?? 'lil';
+  return `${Deno.env.get('SUPABASE_URL')}/functions/v1/${name}`;
+};
+const fdate = (v: unknown) => (v ? new Date(String(v).replace(' ', 'T') + (String(v).endsWith('Z') ? '' : 'Z')).toISOString() : new Date().toISOString());
+
+async function foodicsStatus(req: Request) {
+  const f = await foodicsRow();
+  return json({
+    ready: !!Deno.env.get('FOODICS_CLIENT_ID') && !!Deno.env.get('FOODICS_CLIENT_SECRET'),
+    env: FOODICS_LIVE ? 'live' : 'sandbox',
+    connected: !!f?.token, business: f?.business_name ?? null, connected_at: f?.connected_at ?? null,
+    last_event_at: f?.last_event_at ?? null, last_sync_at: f?.last_sync_at ?? null,
+    redirect_url: `${fnUrl(req)}?action=foodics_callback`,
+    webhook_url: f ? `${fnUrl(req)}?action=foodics_webhook&k=${f.webhook_key}` : null,
+  });
+}
+
+async function foodicsStart() {
+  const id = Deno.env.get('FOODICS_CLIENT_ID');
+  if (!id) throw new Oops('foodics_not_ready');
+  const state = crypto.randomUUID();
+  await db.from('lk_foodics').update({ state }).eq('id', 1);
+  return json({ url: `${FOODICS_CONSOLE}/authorize?client_id=${encodeURIComponent(id)}&state=${state}` });
+}
+
+async function foodicsCallback(req: Request) {
+  const u = new URL(req.url);
+  const back = (msg: string) => Response.redirect(`${SITE}/#foodics=${encodeURIComponent(msg)}`, 302);
+  const f = await foodicsRow();
+  if (!f?.state || u.searchParams.get('state') !== f.state) return back('state');
+  const r = await fetch(`${FOODICS_API}/oauth/token`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      grant_type: 'authorization_code', code: u.searchParams.get('code'),
+      client_id: Deno.env.get('FOODICS_CLIENT_ID'), client_secret: Deno.env.get('FOODICS_CLIENT_SECRET'),
+      redirect_uri: `${fnUrl(req)}?action=foodics_callback`,
+    }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) { console.error('foodics token', r.status, JSON.stringify(j).slice(0, 300)); return back('token'); }
+  let ref = null, name = null;
+  try { const me = await fapi(j.access_token, '/whoami'); ref = me?.data?.business?.reference ?? null; name = me?.data?.business?.name ?? null; } catch { /* keep token anyway */ }
+  await db.from('lk_foodics').update({ token: j.access_token, business_ref: ref, business_name: name, state: null, connected_at: new Date().toISOString() }).eq('id', 1);
+  return back('connected');
+}
+
+async function foodicsSyncMenu() {
+  const f = await foodicsRow();
+  if (!f?.token) throw new Oops('foodics_not_connected');
+  let page = 1, n = 0;
+  while (page <= 40) {
+    const r = await fapi(f.token, `/products?include=category&page=${page}`);
+    const rows = (r?.data ?? []).map((p: any) => ({
+      foodics_id: String(p.id), name: String(p.name ?? 'Item').slice(0, 80), category: String(p.category?.name ?? 'Other').slice(0, 40),
+      price: p.price ?? null, active: p.is_active !== false,
+    }));
+    if (rows.length) { const { error } = await db.from('lk_menu').upsert(rows, { onConflict: 'foodics_id' }); if (error) throw error; n += rows.length; }
+    if (!r?.links?.next || !rows.length) break;
+    page++;
+  }
+  await db.from('lk_foodics').update({ last_sync_at: new Date().toISOString() }).eq('id', 1);
+  return json({ ok: true, items: n });
+}
+
+// Foodics sends order events here. We answer at once (Foodics waits only 5 s) and work in the background.
+async function foodicsWebhook(req: Request, b: Record<string, any>) {
+  const f = await foodicsRow();
+  const k = new URL(req.url).searchParams.get('k') ?? '';
+  if (!f?.token || !k || k !== f.webhook_key) return json({ ok: false }, 401);
+  if (f.business_ref && b?.business?.reference && String(b.business.reference) !== String(f.business_ref)) return json({ ok: false }, 403);
+  const id = b?.order?.id;
+  if (!id || !/^order\./.test(String(b?.event ?? '')) && !/^customer\.order\./.test(String(b?.event ?? ''))) return json({ ok: true });
+  const work = handleFoodicsOrder(f.token, String(id)).catch((e) => console.error('foodics order', id, e));
+  // @ts-ignore EdgeRuntime exists on Supabase
+  if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(work); else await work;
+  return json({ ok: true });
+}
+
+async function handleFoodicsOrder(token: string, id: string) {
+  // Re-read the order from Foodics, so a fake webhook can never add progress.
+  const r = await fapi(token, `/orders/${encodeURIComponent(id)}?include=customer,branch,products.product`);
+  const o = r?.data;
+  if (!o) return;
+  await db.from('lk_foodics').update({ last_event_at: new Date().toISOString() }).eq('id', 1);
+  let customer: Record<string, any> | null = null;
+  const ph = o.customer?.phone ? String(o.customer.phone) : '';
+  if (ph) {
+    try {
+      const phone = phoneOf((o.customer.dial_code ? '+' + o.customer.dial_code : '') + ph);
+      customer = (await db.from('lk_customers').select(CUSTOMER_COLS).eq('phone', phone).maybeSingle()).data;
+    } catch { /* not an Egyptian mobile */ }
+  }
+  const status = Number(o.status);
+  await db.from('lk_pos_orders').upsert({
+    ext_id: id, total: o.total_price ?? null, branch: o.branch?.name ?? null, customer_id: customer?.id ?? null,
+    status, created_at: fdate(o.closed_at ?? o.created_at),
+  });
+  if (!customer) return;
+  const { data: had } = await db.from('lk_visits').select('id, undone').eq('ext_id', id).maybeSingle();
+  if (status === 4 && !had) {
+    const s = await settings();
+    const items: Item[] = [];
+    for (const p of o.products ?? []) {
+      const pid = p.product?.id ? String(p.product.id) : null;
+      let menuId: string | null = null;
+      if (pid) {
+        const { data: m } = await db.from('lk_menu').upsert({ foodics_id: pid, name: String(p.product?.name ?? 'Item').slice(0, 80), category: 'Other' }, { onConflict: 'foodics_id', ignoreDuplicates: true }).select('id').maybeSingle();
+        menuId = m?.id ?? (await db.from('lk_menu').select('id').eq('foodics_id', pid).maybeSingle()).data?.id ?? null;
+      }
+      items.push({ menu_id: menuId, name: String(p.product?.name ?? 'Item').slice(0, 80), qty: Math.max(1, Math.round(Number(p.quantity) || 1)), price: p.unit_price ?? null });
+    }
+    try {
+      await addOrder(customer, s, { staff: null, staffName: 'Foodics', items, amount: o.total_price ?? null, source: 'foodics', ext: id, branch: o.branch?.name ?? null });
+    } catch (e) { if (!(e instanceof Oops && e.code === 'duplicate')) throw e; }
+  } else if ([3, 5, 7].includes(status) && had && !had.undone) {
+    await visitUndo({ visit_id: had.id });
+  }
+}
+
 /* ---------------- Router ---------------- */
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-  if (req.method !== 'POST') return json({ error: 'method' }, 405);
   const action = new URL(req.url).searchParams.get('action') ?? '';
+  if (req.method === 'GET' && action === 'foodics_callback') return await foodicsCallback(req).catch((e) => { console.error(e); return Response.redirect(`${SITE}/#foodics=error`, 302); });
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
   try {
     const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    if (action === 'foodics_webhook') return await foodicsWebhook(req, b);
     if (action === 'join') return await join(b);
     if (action === 'defaults') return json({ data: DEFAULTS });
     const w = await who(req);
@@ -433,6 +703,12 @@ Deno.serve(async (req) => {
       case 'staff_update': return await staffUpdate(b, w);
       case 'staff_delete': return await staffDelete(b, w);
       case 'settings_save': return await settingsSave(b);
+      case 'menu_save': return await menuSave(b);
+      case 'menu_delete': { await db.from('lk_menu').delete().eq('id', String(b.id ?? '')); return json({ ok: true }); }
+      case 'foodics_status': return await foodicsStatus(req);
+      case 'foodics_start': return await foodicsStart();
+      case 'foodics_sync_menu': return await foodicsSyncMenu();
+      case 'foodics_disconnect': { await db.from('lk_foodics').update({ token: null, business_ref: null, business_name: null, connected_at: null }).eq('id', 1); return json({ ok: true }); }
     }
     return json({ error: 'unknown_action' }, 404);
   } catch (e) {

@@ -88,7 +88,10 @@ anyone not in `lk_members`, so wantd and Lil Kitchen data stay apart.
    `LIL_SITE_URL` = `https://lilkitchen.wantdeg.com`.
 5. **Railway → service → Settings → Networking → Custom domain**: add `lilkitchen.wantdeg.com`.
    At Vondera DNS add the CNAME Railway shows (`lilkitchen` → `…up.railway.app`).
-6. If the Supabase project is ever recreated, put the new URL and publishable key in **both**
+6. **Menu, dashboard, Foodics**: run `brands/lilkitchen/supabase/schema-2-menu.sql`, then redeploy the function.
+   Foodics (optional): once Foodics gives a developer app, add secrets `FOODICS_CLIENT_ID`, `FOODICS_CLIENT_SECRET`
+   (and `FOODICS_ENV=live` for production), then press Connect in the admin's Foodics tab.
+7. If the Supabase project is ever recreated, put the new URL and publishable key in **both**
    `config.js` and `brands/lilkitchen/config.js`.
 
 Pages: `/` staff + admin (sign in with username or email), `/join/` customer self sign-up (print the
