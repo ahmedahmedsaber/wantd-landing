@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1B1622">
+<title>Your character</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app/ui.css">
+<style>
+  body { background: var(--brand2); min-height: 100dvh; overflow-x: hidden; }
+  .sky { position: fixed; inset: 0; z-index: -1; background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in oklab, var(--brand) 85%, white) 0%, var(--brand) 38%, color-mix(in oklab, var(--brand) 40%, var(--brand2)) 72%, var(--brand2) 100%); }
+  .sky::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.16) 1.2px, transparent 1.4px); background-size: 22px 22px; mask: linear-gradient(#000, transparent 70%); }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 14px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .top { display: flex; align-items: center; gap: 8px; color: #fff; padding: 4px 2px 12px; }
+  .top .brand { font: 800 17px var(--head); letter-spacing: -.01em; flex: 1; }
+  .glass { background: rgba(255,255,255,.16); color: #fff; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.22); }
+  .btn.glass:active { background: rgba(255,255,255,.28); }
+
+  /* PIN */
+  .lock { min-height: calc(100dvh - 80px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; gap: 6px; }
+  .lock .who { width: 150px; height: 150px; margin-bottom: 4px; animation: bob 2.6s ease-in-out infinite; filter: drop-shadow(0 18px 18px rgba(0,0,0,.25)); }
+  .lock .who svg { width: 100%; height: 100%; }
+  .lock h1 { font-size: 30px; color: #fff; }
+  .lock p { color: rgba(255,255,255,.8); max-width: 300px; }
+  .dots { display: flex; gap: 16px; margin: 22px 0 8px; }
+  .dots i { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.75); transition: .2s var(--ease); }
+  .dots i.on { background: #fff; border-color: #fff; transform: scale(1.15); }
+  .dots.shake { animation: shake .45s; }
+  @keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+  .pad { display: grid; grid-template-columns: repeat(3, 76px); gap: 14px; margin-top: 18px; }
+  .pad button { height: 76px; border-radius: 50%; font: 700 28px var(--head); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s, background .15s; }
+  .pad button:active { transform: scale(.9); background: rgba(255,255,255,.32); }
+  .pad .ghosted { background: none; border: 0; color: #fff; font-size: 15px; font-family: var(--body); font-weight: 600; }
+  .lock .err { min-height: 22px; font-weight: 600; color: #FFE1A8; }
+
+  /* home */
+  .stage { position: relative; border-radius: 30px; overflow: hidden; box-shadow: 0 30px 60px -30px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.2); background: #fff; touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  .stage svg.scene { display: block; width: 100%; height: auto; aspect-ratio: 256 / 170; }
+  .stage .hero { transform-box: fill-box; transform-origin: 50% 100%; animation: bob 2.6s ease-in-out infinite; }
+  .stage .hero.hop { animation: hop .7s var(--ease); }
+  .stage .hero.wiggle { animation: wiggle .8s ease-in-out; }
+  .stage .hero.spin { animation: spin .9s var(--ease); }
+  .stage .hero.squish { animation: squish .6s var(--ease); }
+  .stage .hero.sad { animation: droop 4s ease-in-out infinite; }
+  .stage .hero-shadow { transform-box: fill-box; transform-origin: center; animation: shadow 2.6s ease-in-out infinite; }
+  @keyframes bob { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-4%) scale(.985, 1.015); } }
+  @keyframes shadow { 0%, 100% { transform: scale(1); opacity: .16; } 50% { transform: scale(.86); opacity: .1; } }
+  @keyframes hop { 0% { transform: scale(1.08, .9); } 35% { transform: translateY(-22%) scale(.94, 1.06); } 70% { transform: translateY(0) scale(1.08, .92); } 100% { transform: none; } }
+  @keyframes wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-8deg); } 40% { transform: rotate(7deg); } 60% { transform: rotate(-5deg); } 80% { transform: rotate(3deg); } }
+  @keyframes spin { 0% { transform: none; } 40% { transform: translateY(-14%) rotate(180deg); } 80% { transform: translateY(0) rotate(360deg); } 100% { transform: rotate(360deg); } }
+  @keyframes squish { 0%, 100% { transform: none; } 30% { transform: scale(1.14, .84); } 60% { transform: scale(.92, 1.08); } }
+  @keyframes droop { 0%, 100% { transform: rotate(-2deg) translateY(1%); } 50% { transform: rotate(2deg) translateY(2%); } }
+  .bubble { position: absolute; left: 50%; top: 14px; transform: translate(-50%, -8px) scale(.9); opacity: 0; background: #fff; color: var(--ink); font-weight: 700; font-size: 15px; padding: 10px 16px; border-radius: 18px;
+    box-shadow: 0 10px 24px -10px rgba(0,0,0,.45); max-width: 82%; text-align: center; transition: .3s var(--ease); pointer-events: none; z-index: 3; }
+  .bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; background: #fff; transform: translateX(-50%) rotate(45deg); border-radius: 3px; }
+  .bubble.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .fx { position: absolute; pointer-events: none; font-size: 22px; animation: float 1.4s ease-out forwards; z-index: 2; }
+  @keyframes float { 0% { transform: translate(-50%, 0) scale(.4); opacity: 0; } 15% { opacity: 1; transform: translate(-50%, -10px) scale(1.1); } 100% { transform: translate(calc(-50% + var(--dx)), -120px) scale(.9) rotate(var(--rot)); opacity: 0; } }
+  .tag { position: absolute; left: 14px; bottom: 12px; display: flex; gap: 6px; z-index: 2; }
+  .tag .pill { background: rgba(255,255,255,.92); color: var(--ink); box-shadow: 0 4px 12px -6px rgba(0,0,0,.4); }
+  .tap-hint { position: absolute; right: 14px; bottom: 12px; z-index: 2; font-size: 12px; font-weight: 700; color: #fff; background: rgba(0,0,0,.32); padding: 5px 10px; border-radius: 99px; transition: opacity .4s; }
+
+  .hello { color: #fff; margin: 18px 4px 14px; }
+  .hello h1 { font-size: 28px; color: #fff; }
+  .hello p { color: rgba(255,255,255,.82); margin-top: 4px; }
+  .cards { display: flex; flex-direction: column; gap: 14px; }
+  .next { display: grid; grid-template-columns: 1fr 92px; gap: 12px; align-items: center; }
+  .next .meter { height: 14px; margin: 12px 0 8px; }
+  .next .meter i { background: linear-gradient(90deg, var(--brand), color-mix(in oklab, var(--brand) 60%, #FFD66B)); }
+  .ghost-form { width: 92px; height: 92px; border-radius: 24px; background: var(--soft); display: grid; place-items: center; position: relative; overflow: hidden; }
+  .ghost-form svg { width: 100%; height: 100%; filter: brightness(0) opacity(.22); transform: translateY(6%); }
+  .ghost-form b { position: absolute; font: 800 34px var(--head); color: var(--deep); }
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .quick .btn { height: 56px; border-radius: 20px; }
+  .treat { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line2); align-items: flex-start; }
+  .treat:last-child { border-bottom: 0; padding-bottom: 0; }
+  .treat .ic { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; flex: none; background: var(--soft); color: var(--deep); }
+  .treat .ic svg { width: 21px; height: 21px; }
+  .treat.locked .ic { background: var(--line2); color: var(--ink3); }
+  .treat.locked .t { color: var(--ink3); }
+  .note { background: var(--soft); border-radius: 18px; padding: 14px 16px; font-size: 14.5px; position: relative; }
+  .note + .note { margin-top: 10px; }
+  .note small { display: block; color: var(--deep); font-weight: 700; margin-bottom: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  .foot { color: rgba(255,255,255,.7); text-align: center; font-size: 12.5px; margin-top: 22px; }
+  .foot a { color: #fff; }
+
+  /* customise */
+  .preview { border-radius: 24px; overflow: hidden; margin-bottom: 14px; box-shadow: var(--sh); }
+  .preview svg { display: block; width: 100%; height: auto; }
+  .preview .hero { transform-box: fill-box; transform-origin: 50% 100%; animation: bob 2.6s ease-in-out infinite; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: none; display: inline-flex; gap: 6px; align-items: center; border: 0; height: 40px; padding: 0 14px; border-radius: 99px; background: #fff; font-weight: 650; cursor: pointer; box-shadow: var(--sh); }
+  .tabs button svg { width: 17px; height: 17px; }
+  .tabs button.on { background: var(--ink); color: #fff; }
+  .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .opt { position: relative; border: 0; background: #fff; border-radius: 20px; padding: 8px 6px 10px; cursor: pointer; box-shadow: var(--sh); display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 650; font-size: 13px; transition: transform .15s var(--ease); }
+  .opt:active { transform: scale(.95); }
+  .opt .pic { width: 100%; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; border-radius: 14px; background: var(--line2); }
+  .opt .pic svg { width: 100%; height: 100%; }
+  .opt .pic.wide svg { width: 160%; height: auto; }
+  .opt.on { box-shadow: 0 0 0 3px var(--brand), var(--sh); }
+  .opt.on::after { content: '✓'; position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--brand); color: var(--on-brand); font-size: 13px; display: grid; place-items: center; }
+  .opt.locked { cursor: not-allowed; color: var(--ink3); }
+  .opt.locked .pic { filter: grayscale(1) opacity(.45); }
+  .opt .lk { position: absolute; top: 8px; left: 8px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; display: flex; gap: 4px; align-items: center; }
+  .opt .lk svg { width: 11px; height: 11px; }
+  .swatch { display: flex; width: 100%; height: 100%; }
+  .swatch i { flex: 1; }
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<div id="demo"></div>
+<main class="wrap">
+  <div class="top"><span class="brand" id="brandName"></span><button class="btn glass sm icon" id="outBtn" hidden aria-label="Lock"></button></div>
+
+  <section id="loading" class="lock"><div class="skel" style="width:140px;height:140px;border-radius:40px;opacity:.4"></div></section>
+
+  <section id="lock" class="lock" hidden>
+    <div class="who" id="lockWho"></div>
+    <h1 id="lockTitle"></h1>
+    <p id="lockText"></p>
+    <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+    <div class="err" id="lockErr" role="alert"></div>
+    <div class="pad" id="pad"></div>
+  </section>
+
+  <section id="home" hidden>
+    <div class="stage" id="stage"><div class="bubble" id="bubble"></div><div id="scene"></div><div class="tag" id="tags"></div><div class="tap-hint" id="tapHint">Tap me!</div></div>
+    <div class="hello"><h1 id="hi"></h1><p id="moodLine"></p></div>
+    <div class="cards">
+      <div class="card next" id="nextCard"></div>
+      <div class="quick"><button class="btn white" id="custBtn"></button><button class="btn glass" id="treatBtn"></button></div>
+      <div class="card" id="treats"></div>
+      <div class="card" id="notes"></div>
+      <div class="card" id="history"></div>
+    </div>
+    <p class="foot" id="foot"></p>
+  </section>
+</main>
+<script src="/config.js"></script>
+<script src="/app/core.js"></script>
+<script src="/app/char.js"></script>
+</body>
+</html>

@@ -1,20 +1,35 @@
-# wantd landing page + admin
+# wantdeg.com: Stampet brands hub (+ wantd admin)
 
-Early-access site for wantd, in English and Arabic.
-- **The form** has two tabs, **I'm hiring** and **I want to work**, and the page follows whichever is selected.
-- **Invites:** everyone gets an invite link and code. When 5 people join through it, they unlock **3 months of wantd Pro**.
-- **"My invites"** shows each person their progress and who joined.
-- **Analytics** run on wantd's own Supabase database (no third-party trackers).
-- **The admin dashboard** at **`/admin`** shows analytics, a live view and an Areas table (visitors, sign-ups and conversion by city, invites by place), time-of-day insights by exact hour (Cairo time), and lets you edit everything.
+**wantdeg.com** is now the Stampet hub: living Wallet loyalty cards for many brands.
+The old wantd jobs landing page was removed; the wantd admin still lives at `/admin`.
 
 ```
-index.html, styles.css, app.js     the public page (+ anonymous analytics tracker in app.js)
-admin/                             the dashboard (sign-in, overview, live, map, sign-ups, referrals, visitors, activity, settings)
-config.js                          Supabase URL + publishable key (used by both)
-supabase.sql                       tables, security, dashboard queries: run in Supabase SQL Editor
-supabase/functions/signup/index.ts the public API: sign-ups, invite emails, "my invites", tracking
-assets/                            favicon, share image, email logo
+index.html                 hub: every brand (Stampet team sees all, owners see theirs), add a brand
+app/                       shared UI (ui.css, core.js) and the pages below
+  brand.html/.js/.css      /b/<brand>/        counter (scan, find, new card, today) + admin
+  join.html/.js            /b/<brand>/join    customer sign-up with a 4-digit PIN
+  char.html/.js            /c/<token>         customer character page: PIN, play, dress up, treats
+brands/<brand>/            character.js (window.ST_CHAR), fonts/, img/ (icon, wordmark, strips)
+stampet-backend/           stampet.sql + function/index.ts (not deployed by Docker)
+admin/, config.js          wantd admin (unchanged) and the Supabase URL + publishable key
 ```
+
+## Stampet setup (one time)
+
+1. Supabase (wantd project) → SQL Editor → run `stampet-backend/stampet.sql`. It is safe to run again.
+   It makes the `st_*` tables, adds Lil Kitchen (copying the old `lk_*` customers, staff and visits) and the Dara’s demo.
+2. In the same editor, run the line at the bottom of that file with your email, to make yourself a Stampet admin.
+3. Edge Functions → `smooth-task` → paste `stampet-backend/function/index.ts` → Deploy. Keep **Verify JWT** off.
+   Secret `WALLETWALLET_API_KEY` must exist. `SITE_URL` is optional (default https://www.wantdeg.com).
+4. Old Lil Kitchen cards: open a customer → **Sync card** (or Dashboard → Sync them) to add the new “Play with Semsem” link.
+
+**New brand:** hub → New brand. It works at once with a simple blob character. For a real one, add
+`brands/<brand>/character.js` and `brands/<brand>/img/` (icon.png 160², wordmark.png 1280×400, strip1..N.png 1125×432), then push.
+Demo brands show “Demo by Stampet · not affiliated with …” on every public page.
+
+`lilkitchen.wantdeg.com` keeps serving `/img/*` for cards already made and redirects everything else to `/b/lilkitchen/`.
+
+## wantd (old landing, for reference)
 
 ## How it fits together
 
@@ -68,31 +83,3 @@ The dashboard groups visitors and sign-ups by `utm_source` and `utm_campaign`, s
 - `wantdeg.com` → `www` via ForwardDomain.net (A `@` 167.172.5.31 + TXT `fwd` `forward-domain=https://www.wantdeg.com`)
 - Admin: https://www.wantdeg.com/admin
 
-## Brand sites (`<brand>.wantdeg.com`)
-
-Each folder in `brands/` is served on its own subdomain: `brands/lilkitchen/` → `lilkitchen.wantdeg.com`.
-The Caddyfile routes any `*.wantdeg.com` host (except `www`) to `/srv/brands/<first label>`, and allows the
-camera only there (for QR scanning). `brands/*/supabase/` holds setup files and is never deployed.
-
-### Lil Kitchen (Semsem wallet cards) — one-time setup
-
-Lil Kitchen uses the **same Supabase project as wantd**. Its tables are all `lk_*` and closed to
-anyone not in `lk_members`, so wantd and Lil Kitchen data stay apart.
-
-1. **SQL Editor**: run `supabase.sql` (wantd), then `brands/lilkitchen/supabase/schema.sql`.
-2. **Authentication → Users → Add user** (your email + password, tick *Auto confirm*), then run the
-   "FIRST ADMIN" lines at the bottom of `schema.sql` with your email.
-3. **Edge Functions → Deploy a new function** named `lil`, paste `brands/lilkitchen/supabase/function-lil/index.ts`,
-   and turn **off** "Verify JWT" (the function checks sign-in itself; the join page must work signed out).
-4. **Edge Functions → Secrets**: `WALLETWALLET_API_KEY` = a fresh WalletWallet key,
-   `LIL_SITE_URL` = `https://lilkitchen.wantdeg.com`.
-5. **Railway → service → Settings → Networking → Custom domain**: add `lilkitchen.wantdeg.com`.
-   At Vondera DNS add the CNAME Railway shows (`lilkitchen` → `…up.railway.app`).
-6. **Menu, dashboard, Foodics**: run `brands/lilkitchen/supabase/schema-2-menu.sql`, then redeploy the function.
-   Foodics (optional): once Foodics gives a developer app, add secrets `FOODICS_CLIENT_ID`, `FOODICS_CLIENT_SECRET`
-   (and `FOODICS_ENV=live` for production), then press Connect in the admin's Foodics tab.
-7. If the Supabase project is ever recreated, put the new URL and publishable key in **both**
-   `config.js` and `brands/lilkitchen/config.js`.
-
-Pages: `/` staff + admin (sign in with username or email), `/join/` customer self sign-up (print the
-poster from the admin "Join poster" tab).

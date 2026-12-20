@@ -2,5 +2,6 @@
 README.md
 supabase.sql
 supabase
+stampet-backend
 .DS_Store
 brands/*/supabase

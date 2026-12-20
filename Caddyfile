@@ -10,37 +10,58 @@
 		-Server
 	}
 
-	# Brand sites: <brand>.wantdeg.com is served from /srv/brands/<brand> (e.g. lilkitchen.wantdeg.com).
-	@brand {
+	# Old brand addresses (e.g. lilkitchen.wantdeg.com): Wallet cards already made still load
+	# their pictures from /img/, everything else moves to www.wantdeg.com/b/<brand>/.
+	@sub {
 		host *.wantdeg.com
 		not host www.wantdeg.com
 	}
-	handle @brand {
-		root * /srv/brands/{labels.2}
-		# The staff page scans customer QR codes, so the camera is allowed here only.
-		header Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=()"
-		header X-Robots-Tag "noindex, nofollow"
+	handle @sub {
 		@img path /img/*
-		header @img Cache-Control "public, max-age=86400"
-		@notimg not path /img/*
-		header @notimg Cache-Control "no-cache"
-		respond /supabase/* 404
-		file_server
+		handle @img {
+			root * /srv/brands/{labels.2}
+			header Cache-Control "public, max-age=86400"
+			file_server
+		}
+		handle {
+			redir https://www.wantdeg.com/b/{labels.2}{uri} 302
+		}
 	}
 
-	# Main site (www.wantdeg.com)
+	# wantdeg.com: Stampet hub (/), brand apps (/b/<brand>/), join pages, customer character pages (/c/<token>).
 	handle {
 		root * /srv
-		header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
-		respond /brands/* 404
+		header ?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 
-		@admin path /admin /admin/*
-		header @admin X-Robots-Tag "noindex, nofollow"
-		header @admin Cache-Control "no-cache"
+		# Brand folders only serve their character, fonts and card pictures.
+		@brandPrivate {
+			path /brands/*
+			not path_regexp ^/brands/[a-z0-9-]+/(img/[^/]+\.png|fonts/[^/]+\.woff2?|character\.js)$
+		}
+		respond @brandPrivate 404
 
-		@assets path /assets/*
-		header @assets Cache-Control "public, max-age=604800"
-		@pages path / /index.html /config.js /app.js /styles.css
+		@join path_regexp ^/b/[a-z0-9-]+/join/?$
+		@bapp path /b/*
+		@char path_regexp ^/c/[a-f0-9]{32}/?$
+		route {
+			rewrite @join /app/join.html
+			rewrite @bapp /app/brand.html
+			rewrite @char /app/char.html
+		}
+
+		# The counter scans customer QR codes, so the camera is allowed on brand apps only.
+		@counter {
+			path /b/*
+			not path_regexp ^/b/[a-z0-9-]+/join/?$
+		}
+		header @counter Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=()"
+
+		@private path / /index.html /app/* /admin /admin/* /b/* /c/*
+		header @private X-Robots-Tag "noindex, nofollow"
+
+		@static path /assets/* /brands/*
+		header @static Cache-Control "public, max-age=86400"
+		@pages path / /index.html /config.js /app/* /admin/* /b/* /c/*
 		header @pages Cache-Control "no-cache"
 		file_server
 	}

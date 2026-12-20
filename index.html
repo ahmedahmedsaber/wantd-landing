@@ -1,473 +1,93 @@
-<!doctype html>
-<html lang="en" dir="ltr">
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>wantd | Let the jobs find you</title>
-<meta name="description" content="wantd matches people and companies in Greater Cairo automatically. Join the early list, invite 5 friends and get 3 months of wantd Pro free.">
-<meta name="theme-color" content="#050505">
-<meta property="og:type" content="website">
-<meta property="og:title" content="wantd | Let the jobs find you">
-<meta property="og:description" content="Stop hunting for jobs. Get wantd. Invite 5 friends and get 3 months of Pro free.">
-<meta property="og:url" content="https://www.wantdeg.com/">
-<meta property="og:image" content="https://www.wantdeg.com/assets/og.png">
-<meta name="twitter:image" content="https://www.wantdeg.com/assets/og.png">
-<link rel="canonical" href="https://www.wantdeg.com/">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/og.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Manrope:wght@400;500;700&family=Cairo:wght@400;600;700;800;900&display=swap">
-<link rel="stylesheet" href="styles.css">
-<script src="config.js" defer></script>
-<script src="app.js" defer></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#120E17">
+<title>Stampet · Brands</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app/ui.css">
+<style>
+  body { background: #120E17; color: #F4F0F7; min-height: 100dvh; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: radial-gradient(60% 50% at 15% 0%, rgba(124, 92, 255, .28), transparent 70%), radial-gradient(50% 40% at 95% 10%, rgba(255, 92, 160, .2), transparent 70%); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 60px; }
+  .nav { display: flex; align-items: center; gap: 12px; margin-bottom: 34px; }
+  .logo { font: 800 26px var(--head); letter-spacing: -.04em; display: flex; align-items: center; gap: 8px; flex: 1; }
+  .logo i { width: 30px; height: 30px; border-radius: 10px; background: conic-gradient(from 200deg, #7C5CFF, #FF5CA0, #FFC94D, #7C5CFF); display: inline-block; transform: rotate(-8deg); box-shadow: 0 6px 18px -6px #FF5CA0; }
+  .muted { color: #B4ABBF; } .faint { color: #7D7489; }
+  .btn.ghost { color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.16); }
+  .btn.light { background: #fff; color: #120E17; }
+  .hello h1 { font-size: clamp(32px, 5vw, 50px); letter-spacing: -.035em; }
+  .hello p { margin-top: 8px; font-size: 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 26px 0 34px; }
+  .kpi { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 22px; padding: 16px 18px; }
+  .kpi .k { font-size: 12.5px; color: #B4ABBF; font-weight: 600; } .kpi .v { font: 800 30px var(--head); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  @media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .bar h2 { flex: 1; font-size: 22px; }
+  .bar .input { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); color: #fff; height: 42px; border-radius: 99px; width: 220px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+  .tile { background: #1C1623; border: 1px solid rgba(255,255,255,.07); border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; text-decoration: none; color: inherit; transition: transform .25s var(--ease), box-shadow .25s; position: relative; }
+  .tile:hover { transform: translateY(-4px); box-shadow: 0 24px 50px -24px var(--c); }
+  .tile .art { height: 170px; background: radial-gradient(90% 90% at 50% 0%, color-mix(in oklab, var(--c) 75%, white), var(--c) 55%, color-mix(in oklab, var(--c) 55%, var(--c2))); position: relative; display: grid; place-items: end center; overflow: hidden; }
+  .tile .art::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.2) 1.2px, transparent 1.4px); background-size: 18px 18px; mask: linear-gradient(#000, transparent); }
+  .tile .art .who { width: 150px; height: 150px; margin-bottom: -6px; position: relative; z-index: 1; transition: transform .4s var(--ease); }
+  .tile:hover .art .who { transform: translateY(-6px) rotate(-3deg) scale(1.04); }
+  .tile .art .who svg { width: 100%; height: 100%; }
+  .tile .badges { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; z-index: 2; }
+  .tile .badges .pill { background: rgba(0,0,0,.35); color: #fff; backdrop-filter: blur(6px); }
+  .tile .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .tile h3 { font-size: 19px; }
+  .tile .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tile .nums b { font: 800 19px var(--head); display: block; font-variant-numeric: tabular-nums; }
+  .tile .nums span { font-size: 11.5px; color: #8E85A0; }
+  .tile .spark { height: 34px; display: flex; align-items: flex-end; gap: 3px; }
+  .tile .spark i { flex: 1; background: var(--c); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .9; }
+  .tile .spark i.z { background: rgba(255,255,255,.1); }
+  .tile .acts { display: flex; gap: 8px; margin-top: auto; }
+  .tile .acts .btn { flex: 1; height: 40px; font-size: 14px; }
+  .tile .acts .btn.ghost { flex: none; width: 40px; padding: 0; }
+  .tile.add { border: 1.5px dashed rgba(255,255,255,.18); background: transparent; align-items: center; justify-content: center; min-height: 360px; cursor: pointer; gap: 10px; color: #B4ABBF; font: inherit; }
+  .tile.add .plus { width: 64px; height: 64px; border-radius: 22px; background: rgba(255,255,255,.07); display: grid; place-items: center; }
+  .tile.add .plus svg { width: 30px; height: 30px; }
+  .login { max-width: 420px; margin: 8vh auto 0; }
+  .login .card { background: #1C1623; color: #fff; border: 1px solid rgba(255,255,255,.08); }
+  .login .field input { background: #120E17; border-color: rgba(255,255,255,.12); color: #fff; }
+  .sheet { color: var(--ink); }
+  .foot { margin-top: 40px; color: #7D7489; font-size: 13px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .foot a { color: #B4ABBF; }
+</style>
 </head>
-<body data-mode="work">
+<body>
+<div class="wrap">
+  <header class="nav"><div class="logo"><i></i>stampet</div><button class="btn ghost sm" id="out" hidden></button></header>
 
-<!-- Celebrating-t mark, reused via <use href="#mark"> -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <linearGradient id="mark-grad" gradientUnits="userSpaceOnUse" x1="920" y1="720" x2="1160" y2="620">
-      <stop offset="0" stop-color="#7B2FF7"/><stop offset=".18" stop-color="#B620E8"/><stop offset=".4" stop-color="#F107A3"/><stop offset="1" stop-color="#FF9A3C"/>
-    </linearGradient>
-    <symbol id="mark" viewBox="822 535 440 440">
-      <rect x="822" y="535" width="440" height="440" rx="99" fill="#000" stroke="#2A2A2E" stroke-width="10"/>
-      <path fill="url(#mark-grad)" d="M929 696 L1005 696 C1055 694 1095 660 1095 606 L1156 606 C1156 700 1100 760 1030 768 L1030 815 C1030 838 1042 850 1062 850 L1090 850 L1090 905 L1048 905 C995 905 960 870 960 815 L960 769 L929 769 Z"/>
-      <circle cx="992" cy="648" r="32" fill="#fff"/>
-    </symbol>
-  </defs>
-</svg>
-
-<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
-
-<header class="topbar">
-  <div class="wrap nav">
-    <a class="brand" href="#top" aria-label="wantd" dir="ltr">
-      <svg width="34" height="34" aria-hidden="true"><use href="#mark"/></svg>
-      <span>wantd</span>
-    </a>
-    <nav class="nav-links" aria-label="Sections">
-      <a href="#how" data-i18n="nav.how">How it works</a>
-      <a href="#pro" class="nav-pro"><span class="pro-chip pro-chip-sm">PRO</span></a>
-      <a href="#faq" data-i18n="nav.faq">FAQ</a>
-    </nav>
-    <button class="my-invites" id="my-invites" type="button"><span aria-hidden="true">✦</span> <span data-i18n="nav.me">My invites</span></button>
-    <button class="lang" id="lang-btn" type="button" data-i18n="nav.lang" lang="ar">عربي</button>
-  </div>
-</header>
-
-<main id="main">
-
-  <!-- HERO + TABBED FORM -->
-  <section class="hero wrap" id="top">
-    <div class="hero-copy">
-      <p class="eyebrow" data-i18n="hero.eyebrow">Early access · Greater Cairo</p>
-      <h1 data-for="work" data-i18n="hero.titleWork">Stop hunting for jobs.<br>Get <span class="grad-text">wantd.</span></h1>
-      <h1 data-for="hire" data-i18n="hero.titleHire">500 CVs in.<br><span class="grad-text">Your top 3 out.</span></h1>
-      <p class="lede lede-long" data-for="work" data-i18n="hero.ledeWork">Build your profile once and wantd sends it to every company hiring for your role. They show the salary upfront and invite you to interview. No more applying.</p>
-      <p class="lede lede-long" data-for="hire" data-i18n="hero.ledeHire">Post a role and wantd sends you only the people who match, ranked, each with a CV and a 60-second video intro. No more sorting piles.</p>
-      <p class="lede lede-short" data-for="work" data-i18n="hero.shortWork">Build one profile. Companies hiring for your role come to you, salary upfront.</p>
-      <p class="lede lede-short" data-for="hire" data-i18n="hero.shortHire">Post a role. Get a ranked shortlist of matched candidates, not a pile of CVs.</p>
-
-      <a class="pro-teaser" href="#pro">
-        <span class="pro-chip">PRO</span>
-        <span data-for="work" data-i18n="hero.teaserWork">Invite 5 friends, get <b>3 months of Pro free</b> <s class="was">237 EGP</s></span>
-        <span data-for="hire" data-i18n="hero.teaserHire">Invite 5 people, get <b>3 months of Pro free</b> for your company</span>
-        <span class="arrow" aria-hidden="true">→</span>
-      </a>
-
-      <div class="notif" aria-hidden="true">
-        <svg width="40" height="40"><use href="#mark"/></svg>
-        <div>
-          <small data-i18n="hero.notifSmall">wantd · now</small>
-          <b data-for="work" data-i18n="hero.notifWork">A company wants to interview you</b>
-          <b data-for="hire" data-i18n="hero.notifHire">Your shortlist is ready: 3 matches</b>
-        </div>
-      </div>
-    </div>
-
-    <div class="card" id="join">
-      <!-- Sign-up -->
-      <div class="form-view">
-        <div class="mode-tabs" role="tablist" aria-label="I am">
-          <button type="button" role="tab" id="tab-hire" data-mode-btn="hire" aria-selected="false" tabindex="-1" aria-controls="signup" data-i18n="tab.hire">I'm hiring</button>
-          <button type="button" role="tab" id="tab-work" data-mode-btn="work" aria-selected="true" aria-controls="signup" data-i18n="tab.work">I want to work</button>
-        </div>
-
-        <p class="invited" hidden><span aria-hidden="true">✦</span> <span data-i18n="form.invited">A friend invited you. Joining counts toward their Pro.</span></p>
-
-        <div class="card-head">
-          <h2 class="card-title" data-for="work" data-i18n="form.titleWork">Join the early list</h2>
-          <h2 class="card-title" data-for="hire" data-i18n="form.titleHire">Get early access for your company</h2>
-          <p class="fine" data-i18n="form.free">Free. Takes 30 seconds.</p>
-        </div>
-
-        <form id="signup" role="tabpanel" aria-labelledby="tab-work" novalidate>
-          <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
-
-          <!-- I want to work -->
-          <div class="fields" data-for="work">
-            <div class="field"><label for="w-name" data-i18n="f.name">Full name</label><input id="w-name" autocomplete="name" maxlength="120"></div>
-            <div class="row">
-              <div class="field"><label for="w-phone" data-i18n="f.phone">WhatsApp number</label><input id="w-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01x xxxx xxxx" dir="ltr"></div>
-              <div class="field"><label for="w-city" data-i18n="f.city">City</label>
-                <select id="w-city">
-                  <option value="Cairo" data-i18n="city.cairo">Cairo</option>
-                  <option value="Giza" data-i18n="city.giza">Giza</option>
-                  <option value="New Cairo" data-i18n="city.newcairo">New Cairo</option>
-                  <option value="6th of October" data-i18n="city.october">6th of October</option>
-                  <option value="New Capital" data-i18n="city.capital">New Capital</option>
-                  <option value="Alexandria" data-i18n="city.alex">Alexandria</option>
-                  <option value="Other" data-i18n="city.other">Other</option>
-                </select>
-              </div>
-            </div>
-            <div class="field"><label for="w-email" data-i18n="f.email">Email</label><input id="w-email" type="email" autocomplete="email" placeholder="you@email.com" dir="ltr" maxlength="200"><small class="hint" data-i18n="f.emailHint">We'll email you your invite link.</small></div>
-            <div class="field"><label for="w-role" data-i18n="f.role">Role you want</label>
-              <select id="w-role">
-                <option value="Customer service" data-i18n="role.cs">Customer service</option>
-                <option value="Sales" data-i18n="role.sales">Sales</option>
-                <option value="Marketing" data-i18n="role.marketing">Marketing</option>
-                <option value="Design" data-i18n="role.design">Design</option>
-                <option value="Software / IT" data-i18n="role.it">Software / IT</option>
-                <option value="Finance & accounting" data-i18n="role.finance">Finance &amp; accounting</option>
-                <option value="Operations" data-i18n="role.ops">Operations</option>
-                <option value="Other" data-i18n="role.other">Other</option>
-              </select>
-            </div>
-            <label class="check" for="w-employed"><input type="checkbox" id="w-employed" aria-controls="w-salary-wrap"><span><b data-i18n="f.employed">I already have a job</b><span data-i18n="f.employedText">Keep me private and only send offers that beat my current salary.</span></span></label>
-            <div class="field salary-field" id="w-salary-wrap" hidden>
-              <label for="w-salary" data-i18n="f.salary">Your current monthly salary</label>
-              <div class="money"><input id="w-salary" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="8,000" dir="ltr"><span class="cur" data-i18n="f.egp">EGP / month</span></div>
-              <small class="hint" data-i18n="f.salaryHint">Private: companies never see it. We'll only send you offers that pay more.</small>
-            </div>
-          </div>
-
-          <!-- I'm hiring -->
-          <div class="fields" data-for="hire">
-            <div class="field"><label for="h-company" data-i18n="f.company">Company name</label><input id="h-company" autocomplete="organization" maxlength="160"></div>
-            <div class="row">
-              <div class="field"><label for="h-name" data-i18n="f.yourName">Your name</label><input id="h-name" autocomplete="name" maxlength="120"></div>
-              <div class="field"><label for="h-phone" data-i18n="f.phone">WhatsApp number</label><input id="h-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01x xxxx xxxx" dir="ltr"></div>
-            </div>
-            <div class="field"><label for="h-email" data-i18n="f.workEmail">Work email</label><input id="h-email" type="email" autocomplete="email" placeholder="you@company.com" dir="ltr" maxlength="200"></div>
-            <div class="row">
-              <div class="field"><label for="h-hiring" data-i18n="f.hiring">Hiring for</label>
-                <select id="h-hiring">
-                  <option value="Customer service" data-i18n="role.cs">Customer service</option>
-                  <option value="Sales" data-i18n="role.sales">Sales</option>
-                  <option value="Marketing" data-i18n="role.marketing">Marketing</option>
-                  <option value="Design" data-i18n="role.design">Design</option>
-                  <option value="Software / IT" data-i18n="role.it">Software / IT</option>
-                  <option value="Finance & accounting" data-i18n="role.finance">Finance &amp; accounting</option>
-                  <option value="Operations" data-i18n="role.ops">Operations</option>
-                  <option value="Other" data-i18n="role.other">Other</option>
-                </select>
-              </div>
-              <div class="field"><label for="h-volume" data-i18n="f.volume">Hires per month</label>
-                <select id="h-volume"><option>1–2</option><option>3–10</option><option>11–30</option><option>30+</option></select>
-              </div>
-            </div>
-            <div class="row">
-              <div class="field"><label for="h-size" data-i18n="f.size">Company size</label>
-                <select id="h-size"><option>1–10</option><option>11–50</option><option>51–200</option><option>201–1,000</option><option>1,000+</option></select>
-              </div>
-              <div class="field"><label for="h-city" data-i18n="f.city">City</label>
-                <select id="h-city">
-                  <option value="Cairo" data-i18n="city.cairo">Cairo</option>
-                  <option value="Giza" data-i18n="city.giza">Giza</option>
-                  <option value="New Cairo" data-i18n="city.newcairo">New Cairo</option>
-                  <option value="6th of October" data-i18n="city.october">6th of October</option>
-                  <option value="New Capital" data-i18n="city.capital">New Capital</option>
-                  <option value="Alexandria" data-i18n="city.alex">Alexandria</option>
-                  <option value="Other" data-i18n="city.other">Other</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <button type="button" class="linkish ref-toggle" data-i18n="f.haveCode">Have an invite code?</button>
-          <div class="field ref-field" hidden>
-            <label for="ref-code"><span data-i18n="f.refCode">Invite code</span> <span class="opt" data-i18n="f.optional">(optional)</span></label>
-            <input id="ref-code" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7QX2MP" dir="ltr">
-          </div>
-
-          <p class="error" role="alert" hidden></p>
-          <button class="cta" type="submit">
-            <span data-for="work" data-i18n="form.submitWork">Join &amp; get my invite link</span>
-            <span data-for="hire" data-i18n="form.submitHire">Get early access</span>
-          </button>
-          <p class="fine" data-i18n="form.fine">We only use your details to contact you about wantd. No spam, and we never share them.</p>
-        </form>
-        <button class="linkish open-lookup" type="button" data-i18n="form.already">Already joined? Get your invite link</button>
-      </div>
-
-      <!-- Get my link again -->
-      <div class="lookup-view" hidden>
-        <h2 class="card-title" data-i18n="look.title">Get your invite link</h2>
-        <p class="done-text" data-i18n="look.text">Enter the email you signed up with. We'll email you your invite link and show you who joined with it.</p>
-        <form id="lookup" novalidate>
-          <div class="field"><label for="look-email" data-i18n="f.email">Email</label><input id="look-email" type="email" autocomplete="email" placeholder="you@email.com" dir="ltr" maxlength="200"></div>
-          <p class="error" role="alert" hidden></p>
-          <button class="cta" type="submit" data-i18n="look.submit">Email me my link</button>
-        </form>
-        <p class="look-sent" role="status" hidden data-i18n="look.sent">Check your inbox. If that email is on the list, your invite link is on its way. Not there? Check your All Mail and Spam folders.</p>
-        <button class="linkish close-lookup" type="button" data-i18n="look.back">← Back to sign up</button>
-      </div>
-
-      <!-- After sign-up: referral progress -->
-      <div class="done-view" hidden>
-        <h2 class="done-title" tabindex="-1"></h2>
-        <p class="done-text"></p>
-        <a class="ig-follow" href="https://www.instagram.com/wantd.eg" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg><span data-i18n="done.ig">Follow <b dir="ltr">@wantd.eg</b> for launch news</span></a>
-
-        <div class="pro-progress" data-count="0">
-          <div class="pp-head">
-            <span class="pro-chip">PRO</span>
-            <b class="pp-title" data-i18n="done.ppTitle">Unlock 3 months of Pro, free</b>
-          </div>
-          <p class="pp-sub" data-for="work" data-i18n="done.ppSubWork">Get 5 friends to join with your link.</p>
-          <p class="pp-worth" data-for="work" data-i18n="done.worth">Pro is <b>79 EGP/month</b>. You save <b>237 EGP</b>.</p>
-          <p class="pp-sub" data-for="hire" data-i18n="done.ppSubHire">Get 5 companies or people to join with your link.</p>
-          <ol class="pp-slots" aria-hidden="true">
-            <li></li><li></li><li></li><li></li><li></li>
-            <li class="pp-goal"><span>PRO</span></li>
-          </ol>
-          <p class="pp-status" aria-live="polite"></p>
-        </div>
-
-        <div class="joined" hidden>
-          <p class="label" data-i18n="done.joined">Joined with your link</p>
-          <ul class="joined-list"></ul>
-        </div>
-
-        <div class="share">
-          <div class="share-head">
-            <label class="label" for="ref-link" data-i18n="done.yourLink">Your invite link</label>
-            <span class="code-pill"><span data-i18n="done.code">Code</span> <b class="my-code" dir="ltr"></b></span>
-          </div>
-          <div class="copy-row">
-            <input id="ref-link" readonly dir="ltr">
-            <button class="ghost copy" type="button" data-i18n="done.copy">Copy</button>
-          </div>
-          <div class="share-row">
-            <a class="cta wa" target="_blank" rel="noopener"><span data-i18n="done.wa">Share on WhatsApp</span></a>
-            <button class="ghost native-share" type="button" hidden data-i18n="done.more">More…</button>
-          </div>
-        </div>
-        <div class="suggest">
-          <p class="label" data-i18n="sug.title">Who to send it to</p>
-          <div class="sug-grid" data-for="work">
-            <a class="sug" data-sug="uni" target="_blank" rel="noopener"><b data-i18n="sug.uni">Uni &amp; college groups</b><small data-i18n="sug.uniHint">Your batch, faculty and student activity groups</small></a>
-            <a class="sug" data-sug="friends" target="_blank" rel="noopener"><b data-i18n="sug.friends">Friends job hunting</b><small data-i18n="sug.friendsHint">Anyone applying everywhere right now</small></a>
-            <a class="sug" data-sug="coworkers" target="_blank" rel="noopener"><b data-i18n="sug.coworkers">Coworkers</b><small data-i18n="sug.coworkersHint">People quietly open to a better offer</small></a>
-            <a class="sug" data-sug="family" target="_blank" rel="noopener"><b data-i18n="sug.family">Family group</b><small data-i18n="sug.familyHint">Cousins and siblings looking for work</small></a>
-          </div>
-          <div class="sug-grid" data-for="hire">
-            <a class="sug" data-sug="hr" target="_blank" rel="noopener"><b data-i18n="sug.hr">HR &amp; recruiter friends</b><small data-i18n="sug.hrHint">People hiring at other companies</small></a>
-            <a class="sug" data-sug="founders" target="_blank" rel="noopener"><b data-i18n="sug.founders">Founders &amp; business owners</b><small data-i18n="sug.foundersHint">Anyone hiring this year</small></a>
-            <a class="sug" data-sug="seekers" target="_blank" rel="noopener"><b data-i18n="sug.seekers">People looking for work</b><small data-i18n="sug.seekersHint">They join free and count toward your 5</small></a>
-            <a class="sug" data-sug="linkedin" target="_blank" rel="noopener"><b data-i18n="sug.linkedin">LinkedIn</b><small data-i18n="sug.linkedinHint">Post it to your network</small></a>
-          </div>
-          <p class="sug-tip" data-for="work" data-i18n="sug.tipWork">Fastest way to 5: drop your link in your uni or class WhatsApp group.</p>
-          <p class="sug-tip" data-for="hire" data-i18n="sug.tipHire">Fastest way to 5: share it with HR friends and founders you know.</p>
-        </div>
-
-        <p class="fine save-hint" data-i18n="done.saveHint">Tip: we emailed you a private "See who joined" link, so you can check your progress from any phone.</p>
-        <button class="linkish start-over" type="button" data-i18n="done.reset">Not you? Start over</button>
-      </div>
-    </div>
+  <section id="login" class="login" hidden>
+    <h1 style="font-size:40px">Welcome back</h1>
+    <p class="muted" style="margin:8px 0 22px">Sign in to see every brand.</p>
+    <form class="card col" id="lf" style="gap:14px">
+      <label class="field"><span style="color:#B4ABBF">Email</span><input name="email" type="email" autocomplete="username" required></label>
+      <label class="field"><span style="color:#B4ABBF">Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+      <p class="small" id="lm" style="color:#FF8F8F;min-height:18px"></p>
+      <button class="btn light lg block">Sign in</button>
+    </form>
+    <p class="small faint" style="margin-top:18px">Staff of a brand? Open your brand’s page, like wantdeg.com/b/yourbrand</p>
   </section>
 
-  <!-- PRO -->
-  <section class="pro-sec" id="pro" aria-labelledby="pro-title">
-    <div class="wrap pro-grid">
-      <div class="pro-copy">
-        <span class="pro-chip">PRO</span>
-        <h2 id="pro-title" data-i18n="pro.title">Invite 5 friends.<br><span class="grad-text">Get Pro free for 3 months.</span></h2>
-        <p class="lede" data-for="work" data-i18n="pro.ledeWork">Every early member gets a personal invite link. When 5 friends join wantd with it, Pro is yours for 3 months from launch day.</p>
-        <p class="lede" data-for="hire" data-i18n="pro.ledeHire">Every early company gets a personal invite link. When 5 companies or job seekers join with it, your company gets Pro for 3 months from launch day.</p>
-
-        <div class="price-box" data-for="work">
-          <div class="price-row"><span data-i18n="price.pro">wantd Pro</span><b data-i18n="price.month">79 EGP / month</b></div>
-          <div class="price-row"><span data-i18n="price.three">3 months of Pro</span><s data-i18n="price.total">237 EGP</s></div>
-          <div class="price-row total"><span data-i18n="price.you">You, with 5 friends</span><b class="grad-text" data-i18n="price.free">0 EGP</b></div>
-          <p class="price-note" data-i18n="price.note">A founding-member reward, only for people on the early list who invite 5 friends.</p>
-        </div>
-
-        <ul class="pro-perks" data-for="work">
-          <li data-i18n="pro.w1"><b>Shown first</b> on every company's shortlist</li>
-          <li data-i18n="pro.w2"><b>See which companies viewed</b> your profile</li>
-          <li data-i18n="pro.w3"><b>Salary insights</b>: what companies pay for your role and area</li>
-          <li class="more" data-i18n="pro.w5"><b>Matched to more roles</b>, not just your top pick</li>
-          <li class="more" data-i18n="pro.w6"><b>Profile and video review</b> by the wantd team</li>
-          <li class="more" data-i18n="pro.w8"><b>Verified Pro badge</b> that makes you stand out</li>
-        </ul>
-        <ul class="pro-perks" data-for="hire">
-          <li data-i18n="pro.h1"><b>Featured job posts</b> at the top for candidates</li>
-          <li data-i18n="pro.h2"><b>Open to Offers access</b>: reach employed talent</li>
-          <li data-i18n="pro.h3"><b>Pre-screened shortlists</b> for every role</li>
-          <li class="more" data-i18n="pro.h4"><b>Salary benchmarks</b> for every role you hire</li>
-          <li class="more" data-i18n="pro.h5"><b>Bulk interview scheduling</b> in one click</li>
-          <li class="more" data-i18n="pro.h6"><b>Unlimited roles</b> and team seats</li>
-          <li class="more" data-i18n="pro.h7"><b>Verified employer badge</b> candidates trust</li>
-          <li class="more" data-i18n="pro.h8"><b>A dedicated hiring partner</b> on WhatsApp</li>
-        </ul>
-
-        <button type="button" class="linkish more-toggle" data-target=".pro-perks" data-i18n="pro.allPerks">See all Pro perks</button>
-        <ol class="pro-steps">
-          <li data-i18n="pro.s1">Join the early list</li>
-          <li data-i18n="pro.s2">Share your link (uni groups work best)</li>
-          <li data-i18n="pro.s3">5 join → Pro unlocks</li>
-        </ol>
-
-        <a class="cta" href="#join" data-i18n="pro.cta">Get my invite link</a>
-      </div>
-
-      <div class="pro-stage" aria-hidden="true">
-        <div class="pro-card" id="pro-card">
-          <div class="pc-sheen"></div>
-          <div class="pc-top">
-            <span class="pc-brand" dir="ltr"><svg width="28" height="28"><use href="#mark"/></svg>wantd</span>
-            <span class="pro-chip">PRO</span>
-          </div>
-          <div class="pc-mid">
-            <span class="pc-big" data-i18n="pro.cardBig">3 months</span>
-            <span class="pc-small" data-i18n="pro.cardSmall">free · founding member</span>
-            <span class="pc-was" data-for="work" data-i18n="pro.cardWas"><s>237 EGP</s> 0 EGP</span>
-          </div>
-          <div class="pc-bottom">
-            <span class="pc-dots"><i></i><i></i><i></i><i></i><i></i></span>
-            <span class="pc-label" data-i18n="pro.cardLabel">5 friends = unlocked</span>
-          </div>
-        </div>
-      </div>
-    </div>
+  <section id="hub" hidden>
+    <div class="hello"><h1 id="hi">Your brands</h1><p class="muted" id="sub"></p></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="bar"><h2>Brands</h2><input class="input" id="fq" placeholder="Search brands"></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="foot"><span>Stampet · living Wallet cards</span><a href="/admin/">wantd admin</a></div>
   </section>
-
-  <!-- HOW IT WORKS (follows the selected tab) -->
-  <section class="how wrap" id="how" aria-labelledby="how-title">
-    <div class="sec-head">
-      <p class="eyebrow" data-i18n="how.eyebrow">How it works</p>
-      <h2 id="how-title" data-for="work" data-i18n="how.titleWork">You set it up once.<br>Then <span class="grad-text">they come to you.</span></h2>
-      <h2 data-for="hire" data-i18n="how.titleHire">Post once.<br><span class="grad-text">Get a shortlist.</span></h2>
-    </div>
-
-    <div class="how-grid">
-      <ol class="steps" data-for="work">
-        <li><h3 data-i18n="how.w1t">Build your profile</h3><p data-i18n="how.w1p">Your role, area, expected salary, your CV and a 60-second video intro.</p></li>
-        <li><h3 data-i18n="how.w2t">Get sent to companies</h3><p data-i18n="how.w2p">wantd sends your profile to every verified company hiring for your role. You never apply.</p></li>
-        <li><h3 data-i18n="how.w3t">Say yes to interviews</h3><p data-i18n="how.w3p">Invites show the salary upfront. Accept or ignore in one tap.</p></li>
-      </ol>
-      <ol class="steps" data-for="hire">
-        <li><h3 data-i18n="how.h1t">Post a role</h3><p data-i18n="how.h1p">Add the role, area and salary range. Takes two minutes.</p></li>
-        <li><h3 data-i18n="how.h2t">Get a ready shortlist</h3><p data-i18n="how.h2p">wantd sends you every candidate who matches, ranked by fit, with their CV and video intro.</p></li>
-        <li><h3 data-i18n="how.h3t">Invite in one click</h3><p data-i18n="how.h3p">Pick who you like and send interview invites. They confirm from their phone.</p></li>
-      </ol>
-
-      <div class="callout" data-for="work">
-        <h3 data-i18n="how.ootTitle">Already have a job? Stay Open to Offers.</h3>
-        <p data-i18n="how.ootText">Your current employer is blocked from seeing you, and your name and photo stay hidden until you accept. Only offers that show the salary get through.</p>
-      </div>
-
-      <div class="shortlist" data-for="hire" aria-hidden="true">
-        <div class="sl-head">
-          <span class="sl-role" data-i18n="sl.role">Customer service · Nasr City</span>
-          <span class="sl-badge" data-i18n="sl.ready">Shortlist ready</span>
-        </div>
-        <p class="sl-sub" data-i18n="sl.sub">500 CVs filtered → your top 3</p>
-        <ul>
-          <li><span class="av">NA</span><span class="who"><b data-i18n="sl.n1">Nour A.</b><small data-i18n="sl.d1">English B2 · 2 yrs experience</small></span><span class="match" data-i18n="sl.m1">98% match</span></li>
-          <li><span class="av">OK</span><span class="who"><b data-i18n="sl.n2">Omar K.</b><small data-i18n="sl.d2">Sales background · 3 yrs</small></span><span class="match" data-i18n="sl.m2">95% match</span></li>
-          <li><span class="av">SM</span><span class="who"><b data-i18n="sl.n3">Salma M.</b><small data-i18n="sl.d3">Call center · 1 yr</small></span><span class="match" data-i18n="sl.m3">93% match</span></li>
-        </ul>
-        <div class="sl-foot"><span data-i18n="sl.invite">Invite all 3 to interview</span><span class="arrow">→</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- GUIDED START (job seekers): students and people without a CV -->
-  <section class="guide wrap" id="guide" data-for="work" aria-labelledby="guide-title">
-    <div class="sec-head">
-      <p class="eyebrow" data-i18n="guide.eyebrow">New to work? Start here</p>
-      <h2 id="guide-title" data-i18n="guide.title">No CV? No experience?<br><span class="grad-text">We'll walk you through it.</span></h2>
-      <p class="lede" data-i18n="guide.lede">Students and first-time job seekers get a step-by-step guide in the app, from figuring out what you're good at to your first interview.</p>
-    </div>
-    <div class="guide-grid">
-      <div class="gcard">
-        <span class="gnum">01</span>
-        <h3 data-i18n="guide.c1t">Find the right first job</h3>
-        <p data-i18n="guide.c1p">Answer a few questions about what you study, like and are good at. wantd suggests the roles that fit you and what they pay.</p>
-      </div>
-      <div class="gcard featured">
-        <span class="gnum">02</span>
-        <h3 data-i18n="guide.c2t">Build your CV in 5 minutes</h3>
-        <p data-i18n="guide.c2p">No CV? The app asks you simple questions, one at a time, and turns your answers into a clean, professional CV in English and Arabic.</p>
-        <div class="cv-demo" aria-hidden="true">
-          <div class="q"><span data-i18n="guide.q">What did you do in your last project or internship?</span></div>
-          <div class="a"><span data-i18n="guide.a">Ran the social media for our uni club</span></div>
-          <div class="out"><b>✦</b> <span data-i18n="guide.out">"Managed social media for a 2,000-member student club, growing engagement 40%."</span></div>
-        </div>
-      </div>
-      <div class="gcard">
-        <span class="gnum">03</span>
-        <h3 data-i18n="guide.c3t">Get interview-ready</h3>
-        <p data-i18n="guide.c3p">Record your 60-second intro with tips, practise common interview questions, and know exactly what to expect before you walk in.</p>
-      </div>
-    </div>
-    <p class="guide-note"><span class="soon" data-i18n="guide.soon">In the app at launch</span> <span data-i18n="guide.note">Free for everyone on the early list.</span></p>
-  </section>
-
-  <!-- FAQ (follows the selected tab) -->
-  <section class="faq-sec wrap" id="faq" aria-labelledby="faq-title">
-    <div class="sec-head">
-      <p class="eyebrow" data-i18n="faq.eyebrow">Questions</p>
-      <h2 id="faq-title" data-i18n="faq.title">Before you sign up.</h2>
-    </div>
-    <div class="faq" data-for="work">
-      <details><summary data-i18n="faq.w1q">Is it free?</summary><p data-i18n="faq.w1a">Joining and being matched is free. Pro is optional and costs 79 EGP a month, and you can get 3 months of it free (worth 237 EGP) by inviting 5 friends.</p></details>
-      <details><summary data-i18n="faq.w8q">I'm a student with no experience. Is wantd for me?</summary><p data-i18n="faq.w8a">Yes. The app guides you step by step: it helps you find roles that fit, builds your first CV from your studies, projects and activities, and gets you ready for interviews. Many companies on wantd hire juniors and fresh grads.</p></details>
-      <details><summary data-i18n="faq.w4q">Will my current employer see me?</summary><p data-i18n="faq.w4a">No. You can block your company, and your name and photo stay hidden until you accept an offer.</p></details>
-      <details><summary data-i18n="faq.w5q">Are the companies real?</summary><p data-i18n="faq.w5a">Every employer is verified with official company papers before they can contact anyone. No fake job ads.</p></details>
-      <details class="more"><summary data-i18n="faq.w2q">How does the invite reward work?</summary><p data-i18n="faq.w2a">After you join, you get a personal link (we email it to you too). When 5 friends join wantd through it, you unlock 3 months of Pro, starting the day we launch. We'll email you as each friend joins.</p></details>
-      <details class="more"><summary data-i18n="faq.w7q">How do I see who I invited?</summary><p data-i18n="faq.w7a">Tap "My invites" at the top of this page on the phone you signed up with. On another phone, open the "See who joined" link in your welcome email, or tap "Already joined? Get your invite link" under the form and we'll email it to you again.</p></details>
-      <details class="more"><summary data-i18n="faq.w3q">What goes in my profile?</summary><p data-i18n="faq.w3a">Your role, area, expected salary, your CV and a 60-second video intro. No CV yet? The app builds one with you by asking simple questions.</p></details>
-      <details class="more"><summary data-i18n="faq.w6q">When does wantd launch?</summary><p data-i18n="faq.w6a">Soon, starting in Greater Cairo. Everyone on the early list hears first, on WhatsApp.</p></details>
-    </div>
-    <div class="faq" data-for="hire">
-      <details><summary data-i18n="faq.h1q">How is this different from a job board?</summary><p data-i18n="faq.h1a">Job boards send you everyone who clicks apply. wantd sends you only the people who match your role, area and salary range, ranked by fit.</p></details>
-      <details><summary data-i18n="faq.h4q">What does it cost?</summary><p data-i18n="faq.h4a">Joining the early list is free. We'll share plan pricing with you before launch, and Pro is free for 3 months if 5 people join with your link.</p></details>
-      <details><summary data-i18n="faq.h5q">Why do we have to be verified?</summary><p data-i18n="faq.h5a">Verification keeps fake job ads off wantd. That's why candidates trust your invites and actually reply.</p></details>
-      <details><summary data-i18n="faq.h6q">When can we start?</summary><p data-i18n="faq.h6a">Early-list companies are set up first, before the public launch. We'll contact you on WhatsApp to post your first role.</p></details>
-      <details class="more"><summary data-i18n="faq.h2q">How does the invite reward work?</summary><p data-i18n="faq.h2a">After you join, you get a personal link. Share it with other companies or with people looking for work. When 5 of them join, your company gets 3 months of Pro, starting the day we launch.</p></details>
-      <details class="more"><summary data-i18n="faq.w7q">How do I see who I invited?</summary><p data-i18n="faq.w7a">Tap "My invites" at the top of this page on the phone you signed up with. On another phone, open the "See who joined" link in your welcome email, or tap "Already joined? Get your invite link" under the form and we'll email it to you again.</p></details>
-      <details class="more"><summary data-i18n="faq.h3q">Which roles can we hire for?</summary><p data-i18n="faq.h3a">We're starting with customer service, sales and junior marketing roles in Greater Cairo, and adding more over time.</p></details>
-    </div>
-    <button type="button" class="linkish more-toggle faq-more" data-target=".faq" data-i18n="faq.more">More questions</button>
-  </section>
-
-  <!-- FINAL CTA -->
-  <section class="final wrap">
-    <h2 data-i18n="final.title">Let the jobs<br><span class="grad-text">find you.</span></h2>
-    <p class="lede" data-i18n="final.text">Join the early list. It's free and takes 30 seconds.</p>
-    <div class="final-ctas">
-      <a class="cta" href="#join" data-go="work" data-i18n="tab.work">I want to work</a>
-      <a class="cta cta-outline" href="#join" data-go="hire" data-i18n="tab.hire">I'm hiring</a>
-    </div>
-  </section>
-</main>
-
-<div class="mcta" id="mcta" aria-hidden="true">
-  <a class="cta" href="#join" tabindex="-1"><span data-for="work" data-i18n="mcta.work">Join free · get your invite link</span><span data-for="hire" data-i18n="mcta.hire">Get early access for your company</span></a>
 </div>
-
-<footer class="wrap foot">
-  <span dir="ltr">© 2026 wantd</span>
-  <span data-i18n="foot.privacy">We only use your details to contact you about wantd.</span>
-  <a class="foot-ig" href="https://www.instagram.com/wantd.eg" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg><span dir="ltr">@wantd.eg</span></a>
-  <span data-i18n="foot.made">Made in Cairo</span>
-</footer>
-
+<script src="/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+<script src="/app/core.js"></script>
+<script src="/app/hub.js"></script>
 </body>
 </html>
