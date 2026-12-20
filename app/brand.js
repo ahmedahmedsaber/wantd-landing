@@ -3,7 +3,7 @@
   'use strict';
   var $ = ST.$, $$ = ST.$$, esc = ST.esc, icon = ST.icon, sb = ST.sb;
   var slug = (location.pathname.match(/^\/b\/([a-z0-9-]+)/) || [])[1] || '';
-  var me = null, B = null, S = null, C = null, menu = [], admin = false, scanner = null, view = '', refreshT = null;
+  var me = null, B = null, S = null, C = null, menu = [], branches = [], branch = localStorage.getItem('st-br-' + slug) || '', admin = false, scanner = null, view = '', refreshT = null;
 
   var NAV = [
     { id: 'scan', ic: 'scan', t: 'Scan' }, { id: 'find', ic: 'search', t: 'Find' }, { id: 'new', ic: 'plus', t: 'New card' }, { id: 'today', ic: 'today', t: 'Today' },
@@ -85,8 +85,26 @@
     $('#topMore').onclick = moreSheet;
     $('#outBtn').onclick = signOut;
     try { menu = await q(sb.from('st_menu').select('*').eq('brand_id', B.id).order('sort')); } catch (e) { menu = []; }
+    await loadBranches();
     window.addEventListener('hashchange', route);
     route();
+  }
+  async function loadBranches() {
+    try { branches = (await q(sb.from('st_branches').select('*').eq('brand_id', B.id).order('sort'))).filter(function (x) { return x.active; }); } catch (e) { branches = []; }
+    if (branch && !branches.some(function (x) { return x.id === branch; })) branch = '';
+    if (branches.length === 1) branch = branches[0].id;
+    var bn = branches.find(function (x) { return x.id === branch; });
+    $$('.br-chip').forEach(function (x) { x.parentNode.removeChild(x); });
+    if (branches.length < 2) return;
+    var mk = function (cls) { var b = document.createElement('button'); b.className = 'br-chip ' + cls; b.innerHTML = '📍 ' + esc(bn ? bn.name : 'Pick branch'); b.onclick = function () { pickBranch(); }; return b; };
+    $('.topbar').insertBefore(mk('btn soft sm'), $('#topMore'));
+    $('.side-brand').after(mk('navlink'));
+  }
+  function pickBranch(then) {
+    var s = ST.sheet('Which branch is this?', '<p class="muted" style="margin-bottom:12px">Visits on this device count for this branch. You can change it any time.</p><div class="list">' + branches.map(function (x) {
+      return '<button class="item" data-b="' + x.id + '"><div class="ava sm">📍</div><span class="t grow">' + esc(x.name) + '</span>' + (x.id === branch ? '<span class="pill good">This one</span>' : '') + '</button>';
+    }).join('') + '</div>');
+    s.el.onclick = function (e) { var b = e.target.closest('[data-b]'); if (!b) return; branch = b.dataset.b; localStorage.setItem('st-br-' + slug, branch); s.close(); loadBranches(); ST.toast('Branch set', 'good'); if (then) then(); };
   }
   async function signOut() { stopCam(); await sb.auth.signOut(); location.reload(); }
   function moreSheet() {
@@ -208,10 +226,11 @@
       if (t.dataset.qr !== undefined) return cardQr(c);
     };
     async function addVisit(force, btn) {
+      if (branches.length > 1 && !branch) return pickBranch(function () { addVisit(force, btn); });
       ST.busy(btn, true, 'Adding…');
       var items = Object.keys(pick).map(function (id) { return { menu_id: id, qty: pick[id] }; });
       try {
-        var r = await ST.fn('visit', { slug: slug, id: c.id, count: count, items: items, amount: amount, force: force });
+        var r = await ST.fn('visit', { slug: slug, id: c.id, count: count, items: items, amount: amount, force: force, branch_id: branch || null });
         if (r.ok === false && r.error === 'cooldown') {
           ST.busy(btn, false);
           var w = ST.sheet('Already counted?', '<p class="muted">This card got a visit <b>' + r.minutes_ago + ' min ago</b>. Visits need ' + r.cooldown + ' min between them, so the same order isn’t counted twice.</p><div class="sp2"></div>' +
@@ -322,7 +341,8 @@
       h += '<div class="grid g4">' + stat('Visits', ST.num(k.orders), delta(k.orders, k.orders_prev), true) + stat('Sales', k.revenue ? ST.egp(k.revenue) : '—', delta(k.revenue, k.revenue_prev)) +
         stat('Customers who came', ST.num(k.active), delta(k.active, k.active_prev)) + stat('New cards', ST.num(k.new_customers), delta(k.new_customers, k.new_prev)) +
         stat('Came back', ret + '%', '<span class="d">of customers who came had 2+ visits</span>') + stat('Average bill', k.ticket ? ST.egp(k.ticket) : '—', k.ticket ? delta(k.ticket, k.ticket_prev) : '') +
-        stat('Treats given', ST.num(k.redeems)) + stat('Opened their character', ST.num(k.pages_opened), '<span class="d">of ' + ST.num(k.customers) + ' cards</span>') + '</div>';
+        stat('Treats given', ST.num(k.redeems)) + stat('Opened their character', ST.num(k.pages_opened), '<span class="d">of ' + ST.num(k.customers) + ' cards</span>') +
+        stat('Friends invited', ST.num(k.invited || 0), '<span class="d">' + ST.num(k.invited_came || 0) + ' came in</span>') + stat('Fed their character', ST.num(k.fed_recently || 0), '<span class="d">today or yesterday</span>') + '</div>';
       var mx = Math.max.apply(null, d.by_day.map(function (x) { return x.orders; }).concat([1]));
       h += '<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);margin-top:14px" id="dg1"><div class="card"><div class="row between"><h3>Visits per day</h3><span class="small faint">hover a bar</span></div><div class="bars">' + d.by_day.map(function (x) {
         var dt = new Date(x.d + 'T12:00:00'); return '<div class="b' + (x.orders ? '' : ' zero') + '" style="height:' + (x.orders / mx * 100) + '%" data-tip="' + dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ': ' + x.orders + ' visits' + (x.revenue ? ' · ' + ST.egp(x.revenue) : '') + (x.new ? ' · ' + x.new + ' new' : '') + '"></div>';
@@ -342,6 +362,11 @@
       h += '<div class="card"><h3>Top items</h3>' + (d.top_items.length ? '<div style="margin-top:10px">' + d.top_items.slice(0, 8).map(function (x) {
         return '<div class="hbar"><span class="small ellipsis">' + esc(x.name) + '</span><div class="meter"><i style="width:' + x.qty / tm * 100 + '%"></i></div><b class="num small">' + x.qty + '</b></div>';
       }).join('') + '</div><p class="tiny faint" style="margin-top:8px">From items picked at the counter.</p>' : '<p class="small muted">Pick items at the counter to see what sells.</p>') + '</div></div>';
+      var bb = d.by_branch || [];
+      if (bb.length > 1 || (bb.length === 1 && bb[0].name !== 'No branch')) {
+        var bm = Math.max.apply(null, bb.map(function (x) { return x.orders; }).concat([1]));
+        h += '<div class="card" style="margin-top:14px"><h3>Branches</h3><div style="margin-top:10px">' + bb.map(function (x) { return '<div class="hbar"><span class="small ellipsis">' + esc(x.name) + '</span><div class="meter"><i style="width:' + x.orders / bm * 100 + '%"></i></div><b class="num small">' + x.orders + (x.revenue ? ' · ' + ST.egp(x.revenue) : '') + '</b></div>'; }).join('') + '</div></div>';
+      }
       var sm = Math.max.apply(null, d.by_staff.map(function (x) { return x.orders; }).concat([1]));
       h += '<div class="card" style="margin-top:14px"><h3>Team</h3>' + (d.by_staff.length ? '<div style="margin-top:10px">' + d.by_staff.map(function (x) {
         return '<div class="hbar"><span class="small ellipsis">' + esc(x.name) + '</span><div class="meter"><i style="width:' + x.orders / sm * 100 + '%"></i></div><b class="num small">' + x.orders + '</b></div>';
@@ -654,17 +679,19 @@
       '<div class="card col" style="gap:14px"><h3>Counter</h3>' +
       '<label class="field"><span>Minutes between visits</span><input name="cooldown_min" type="number" min="0" max="720" value="' + s.cooldown_min + '"><small>Stops one order being counted twice. 0 = off.</small></label>' +
       '<label class="row between"><span><b>Ask what they ordered</b><br><span class="small muted">Shows the menu at the counter</span></span><span class="switch"><input type="checkbox" name="ask_items"' + (s.ask_items !== 'off' ? ' checked' : '') + '><i></i></span></label>' +
+      '<label class="field"><span>Friend invite bonus (visits each)</span><input name="referral_bonus" type="number" min="0" max="10" value="' + (s.referral_bonus == null ? 2 : s.referral_bonus) + '"><small>When a friend joins with a customer’s link and visits, both get this. 0 = off.</small></label>' +
       '<label class="row between"><span><b>Self sign-up open</b><br><span class="small muted">The join page and poster</span></span><span class="switch"><input type="checkbox" name="join_open"' + (s.join_open ? ' checked' : '') + '><i></i></span></label>' +
       '<button class="btn brand lg">' + icon('check') + ' Save settings</button></div></form><div id="sup"></div>';
     if (window.innerWidth < 760) $('#sf').style.gridTemplateColumns = '1fr';
     $('#sf').onsubmit = async function (e) {
       e.preventDefault(); var f = e.target, b = f.querySelector('.btn.brand'); ST.busy(b, true, 'Saving…');
       try {
-        var r = await ST.fn('settings_save', { slug: slug, data: { org_name: f.org_name.value, welcome: f.welcome.value, how: f.how.value, instagram: f.instagram.value, order_url: f.order_url.value, hotline: f.hotline.value, cooldown_min: +f.cooldown_min.value, ask_items: f.ask_items.checked ? 'optional' : 'off', join_open: f.join_open.checked } });
+        var r = await ST.fn('settings_save', { slug: slug, data: { org_name: f.org_name.value, welcome: f.welcome.value, how: f.how.value, instagram: f.instagram.value, order_url: f.order_url.value, hotline: f.hotline.value, cooldown_min: +f.cooldown_min.value, referral_bonus: +f.referral_bonus.value, ask_items: f.ask_items.checked ? 'optional' : 'off', join_open: f.join_open.checked } });
         S = B.settings = r.data; ST.toast('Saved', 'good');
       } catch (er) { ST.toast(ST.say(er), 'bad'); }
       ST.busy(b, false);
     };
+    branchEditor();
     if (!me.super) return;
     var st = S.strips || { mode: 'none', count: 0 };
     $('#sup').innerHTML = '<div class="section-title"><h2>Stampet only</h2></div><form class="card grid g2" id="bf">' +
@@ -679,6 +706,32 @@
       try { await ST.fn('brand_update', { slug: slug, name: bf.name.value, char_name: bf.char_name.value, color: bf.color.value, color2: bf.color2.value, demo: bf.demo.checked, strips: { mode: bf.mode.value, count: +bf.count.value } }); ST.toast('Saved. Reloading…', 'good'); setTimeout(function () { location.reload(); }, 700); }
       catch (er) { ST.busy(b, false); ST.toast(ST.say(er), 'bad'); }
     };
+  }
+
+  function branchEditor() {
+    var L = branches.map(function (x) { return { id: x.id, name: x.name, active: true }; });
+    var box = document.createElement('div'); $('#view').insertBefore(box, $('#sup'));
+    function draw() {
+      box.innerHTML = '<div class="section-title"><h2>Branches</h2></div><div class="card"><p class="small muted" style="margin-bottom:12px">Add branches to see visits per branch. Customers collect branches for the Explorer badge. Only one shop? Leave this empty.</p>' +
+        L.map(function (x, i) { return '<div class="row" style="margin-bottom:8px" data-i="' + i + '"><input class="input grow" value="' + esc(x.name) + '" placeholder="e.g. Zamalek"><button class="btn ghost sm icon" data-del>' + icon('trash') + '</button></div>'; }).join('') +
+        '<div class="row" style="margin-top:12px"><button class="btn ghost" id="addB">' + icon('plus') + ' Add branch</button><button class="btn brand" id="svB">' + icon('check') + ' Save branches</button></div></div>';
+    }
+    box.oninput = function (e) { var r = e.target.closest('[data-i]'); if (r) L[+r.dataset.i].name = e.target.value; };
+    box.onclick = async function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.id === 'addB') { L.push({ name: '', active: true }); draw(); return; }
+      if (b.dataset.del !== undefined) {
+        var i = +b.closest('[data-i]').dataset.i, x = L[i];
+        if (x.id) { if (!(await ST.confirm('Delete ' + (x.name || 'branch') + '?', 'Past visits stay, without a branch.', 'Delete', true))) return; try { await ST.fn('branch_delete', { slug: slug, id: x.id }); } catch (er) { return ST.toast(ST.say(er), 'bad'); } }
+        L.splice(i, 1); draw(); return;
+      }
+      if (b.id === 'svB') {
+        ST.busy(b, true, 'Saving…');
+        try { await ST.fn('branches_save', { slug: slug, branches: L.filter(function (x) { return x.name.trim(); }) }); await loadBranches(); L = branches.map(function (x) { return { id: x.id, name: x.name, active: true }; }); ST.toast('Branches saved', 'good'); draw(); }
+        catch (er) { ST.busy(b, false); ST.toast(ST.say(er), 'bad'); }
+      }
+    };
+    draw();
   }
 
   sb && sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_OUT' && me) location.reload(); });

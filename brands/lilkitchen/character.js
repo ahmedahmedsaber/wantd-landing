@@ -70,9 +70,9 @@ const PALS=[
   {id:'midnight',name:'Midnight',min:1,OR:'#2E3A59',PU:'#1E2433',TL:'#4FD1C5',YE:'#F6E05E'},
   {id:'bubblegum',name:'Bubblegum',min:2,OR:'#FF6FAE',PU:'#9B5DE5',TL:'#00BBF9',YE:'#FEE440'},
   {id:'forest',name:'Forest',min:2,OR:'#3A7D44',PU:'#254D32',TL:'#A1C181',YE:'#F2C14E'},
-  {id:'fire',name:'Fire',min:3,OR:'#E63946',PU:'#7B2CBF',TL:'#F77F00',YE:'#FFD60A'},
+  {id:'fire',name:'Fire',min:3,badge:'streak3',OR:'#E63946',PU:'#7B2CBF',TL:'#F77F00',YE:'#FFD60A'},
   {id:'ice',name:'Ice',min:4,OR:'#4EA8DE',PU:'#5E60CE',TL:'#80FFDB',YE:'#FFFFFF'},
-  {id:'gold',name:'Gold rush',min:5,OR:'#C9962B',PU:'#3B2A12',TL:'#E9C46A',YE:'#FFF1B8'}];
+  {id:'gold',name:'Gold rush',min:5,badge:'top10',OR:'#C9962B',PU:'#3B2A12',TL:'#E9C46A',YE:'#FFF1B8'}];
 const ACCD={
   cap:p=>P('M-58 -44 C-58 -104 64 -108 64 -44Z',p.YE,M,6)+P('M40 -50 Q90 -52 104 -38 Q74 -28 38 -40Z',p.YE,M,6)+S('M-56 -48 Q4 -60 64 -48',M,5),
   glasses:p=>[-27,27].map(x=>CI(x,4,22,'rgba(255,255,255,.28)',`stroke="${M}" stroke-width="7"`)).join('')+S('M-6 2 Q0 -4 6 2',M,6),
@@ -82,7 +82,7 @@ const ACCD={
   halo:p=>E(4,-126,46,12,'none','#FFD60A',9)+E(4,-126,46,12,'none','#fff',3,'opacity=".7"'),
   crown:p=>crn(4,-96,.95,'#FFC93C',M)};
 const ACCS=[{id:'cap',name:'Cap',min:1,slot:'head'},{id:'glasses',name:'Glasses',min:1,slot:'face'},{id:'bandana',name:'Bandana',min:2,slot:'head'},
-  {id:'beanie',name:'Beanie',min:2,slot:'head'},{id:'chain',name:'Gold chain',min:3,slot:'neck'},{id:'halo',name:'Halo',min:4,slot:'top'},{id:'crown',name:'Crown',min:5,slot:'head'}];
+  {id:'beanie',name:'Beanie',min:2,slot:'head'},{id:'chain',name:'Gold chain',min:3,slot:'neck',badge:'friend'},{id:'halo',name:'Halo',min:4,slot:'top',badge:'streak7'},{id:'crown',name:'Crown',min:5,slot:'head',badge:'legend'}];
 const W=600,Hh=400,FL=360;
 const lgr=(id,a,b)=>`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
 const BG={
@@ -92,7 +92,7 @@ const BG={
   studio:()=>`<rect width="${W}" height="${Hh}" fill="#3B2160"/>`+Array.from({length:10},(_,r)=>Array.from({length:14},(_,c)=>`<path d="M${c*46} ${r*40} l23 20 l23 -20 l0 40 l-23 -20 l-23 20Z" fill="${(r+c)%2?'#46276F':'#35195A'}"/>`).join('')).join('')+`<rect x="410" y="40" width="150" height="56" rx="12" fill="#E63946" stroke="#17110E" stroke-width="6"/><text x="485" y="80" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="34" fill="#fff">ON AIR</text><rect y="${FL}" width="${W}" height="${Hh-FL}" fill="#1E1230"/>`,
   tour:()=>`<rect width="${W}" height="${Hh}" fill="#120E1C"/>`+[80,220,380,520].map((x,i)=>`<path d="M${x} 0 L${x-120} ${FL} L${x+120} ${FL}Z" fill="${['#FFC93C','#2FB5A8','#FF6FAE','#FFC93C'][i]}" opacity=".16" class="beam"/>`).join('')+Array.from({length:16},(_,i)=>`<circle cx="${20+i*38}" cy="${FL-6}" r="${22+(i%3)*5}" fill="#0A0710"/>`).join('')+`<rect y="${FL}" width="${W}" height="${Hh-FL}" fill="#0A0710"/>`,
   arena:()=>`<defs>${lgr('sare','#2B0F3A','#7A2E0E')}</defs><rect width="${W}" height="${Hh}" fill="url(#sare)"/>`+Array.from({length:60},(_,i)=>`<rect x="${(i*53)%W}" y="${(i*37)%(FL-20)}" width="8" height="14" rx="2" fill="${['#FFC93C','#2FB5A8','#FF6FAE','#fff'][i%4]}" transform="rotate(${i*29} ${(i*53)%W} ${(i*37)%(FL-20)})" class="conf"/>`).join('')+`<rect x="150" y="26" width="300" height="60" rx="10" fill="#FFC93C" stroke="#17110E" stroke-width="6"/><text x="300" y="70" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="40" fill="#17110E">SOLD OUT</text><rect y="${FL}" width="${W}" height="${Hh-FL}" fill="#1A0D12"/>`};
-const STAGES=[{id:'bun',name:'The bun',min:0},{id:'street',name:'The street',min:2},{id:'rooftop',name:'Rooftop',min:2},{id:'studio',name:'The studio',min:3},{id:'tour',name:'On tour',min:4},{id:'arena',name:'Sold-out arena',min:5}];
+const STAGES=[{id:'bun',name:'The bun',min:0},{id:'street',name:'The street',min:2},{id:'rooftop',name:'Rooftop',min:2,badge:'night'},{id:'studio',name:'The studio',min:3},{id:'tour',name:'On tour',min:4},{id:'arena',name:'Sold-out arena',min:5,badge:'pioneer'}];
 const DEF_STAGE=['bun','bun','street','studio','tour','arena'];
 const cache={};
 function form(lv,look={}){
@@ -104,7 +104,7 @@ function form(lv,look={}){
 }
 const MOODS={hyped:{label:'Hyped',line:'You’re back! The crowd goes wild!'},chill:{label:'Chill',line:'Just warming up the mic for you.'},waiting:{label:'Waiting',line:'Hello? Is this mic on? Come back soon.'},lonely:{label:'Lonely',line:'Empty show… I need my number one fan.'}};
 window.ST_CHAR={
-  name:'Semsem',color:'#D9582B',levels:5,stages:STAGES,outfits:PALS.map(p=>({id:p.id,name:p.name,min:p.min,colors:[p.OR,p.PU]})),accessories:ACCS,maxAcc:3,
+  name:'Semsem',color:'#D9582B',levels:5,stages:STAGES,outfits:PALS.map(p=>({id:p.id,name:p.name,min:p.min,badge:p.badge,colors:[p.OR,p.PU]})),treat:'🍗',accessories:ACCS,maxAcc:3,
   lines:['Yo!','Mic check, one two!','Sesame on the beat!','Every order is a bar.','Don’t leave me on mute!','Next stop: the studio.','Crowd surfing is my cardio.'],
   mood(days,orders){if(!orders)return{id:'chill',label:'Waking up',line:'I’m one tiny seed on a bun. Your first order wakes me up!'};const id=days<7?'hyped':days<14?'chill':days<30?'waiting':'lonely';return{id,...MOODS[id]};},
   defaultStage:lv=>DEF_STAGE[Math.min(5,Math.max(0,lv||0))],

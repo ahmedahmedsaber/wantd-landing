@@ -112,13 +112,97 @@
   .opt .lk svg { width: 11px; height: 11px; }
   .swatch { display: flex; width: 100%; height: 100%; }
   .swatch i { flex: 1; }
+
+  /* play */
+  .stage { touch-action: none; }
+  .stage .hero.held { animation: none !important; }
+  .stage .hero.land { animation: land .45s var(--ease); }
+  .stage .hero.chomp { animation: chomp .5s ease-in-out 2; }
+  .stage .hero.dance { animation: dance .5s ease-in-out infinite; }
+  .stage .hero.nap { animation: nap 3s ease-in-out infinite; }
+  @keyframes land { 0% { transform: scale(1.25, .72); } 45% { transform: scale(.9, 1.12); } 100% { transform: none; } }
+  @keyframes chomp { 0%, 100% { transform: none; } 30% { transform: scale(1.12, .86); } 60% { transform: scale(.94, 1.06); } }
+  @keyframes dance { 0%, 100% { transform: rotate(-9deg) translateY(0); } 25% { transform: rotate(0) translateY(-10%); } 50% { transform: rotate(9deg) translateY(0); } 75% { transform: rotate(0) translateY(-10%); } }
+  @keyframes nap { 0%, 100% { transform: scale(1, 1) rotate(-3deg); } 50% { transform: scale(1.03, .97) rotate(-3deg); } }
+  .aura { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+  .aura i { position: absolute; bottom: 12%; font-style: normal; animation: auraUp linear forwards; opacity: 0; }
+  @keyframes auraUp { 0% { transform: translateY(0) scale(.6) rotate(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-160px) scale(1.1) rotate(var(--r)); opacity: 0; } }
+  .snack { position: absolute; font-size: 38px; z-index: 4; transition: transform .55s cubic-bezier(.5, -0.4, .7, 1.2), opacity .2s; pointer-events: none; }
+  .acts { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+  .acts::-webkit-scrollbar { display: none; }
+  .acts button { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 66px; height: 70px; border-radius: 22px; border: 0; cursor: pointer; font-size: 26px; padding: 8px 10px 6px;
+    background: rgba(255,255,255,.16); color: #fff; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); transition: transform .15s var(--ease); }
+  .acts button span { font: 700 11.5px var(--body); opacity: .92; }
+  .acts button:active { transform: scale(.9); }
+  .acts button.feed { background: #fff; color: var(--ink); min-width: 96px; box-shadow: 0 10px 22px -12px rgba(0,0,0,.6); }
+  .acts button.feed.done { background: rgba(255,255,255,.7); }
+  .chiprow { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -2px 0 14px; padding: 2px; }
+  .chiprow::-webkit-scrollbar { display: none; }
+  .chiprow span { flex: none; background: rgba(255,255,255,.16); color: #fff; border-radius: 99px; padding: 8px 13px; font-weight: 700; font-size: 13.5px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); white-space: nowrap; }
+  .dotnew { position: relative; } .dotnew::after { content: 'NEW'; position: absolute; top: -8px; right: -6px; background: #FFD23F; color: #1B1622; font: 800 10px var(--body); padding: 3px 6px; border-radius: 99px; box-shadow: 0 4px 10px -4px rgba(0,0,0,.4); }
+  .stickers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px; margin-top: 14px; }
+  .sticker { border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; font: 650 11.5px/1.2 var(--body); color: var(--ink); text-align: center; }
+  .sticker b { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; background: radial-gradient(circle at 35% 30%, #fff, var(--soft2)); box-shadow: 0 0 0 4px #fff, 0 8px 18px -8px rgba(0,0,0,.35); transform: rotate(var(--t)); }
+  .sticker.locked { color: var(--ink3); } .sticker.locked b { background: var(--line2); filter: grayscale(1); opacity: .45; box-shadow: 0 0 0 4px #fff; }
+  .sticker.gold b { background: radial-gradient(circle at 35% 30%, #FFF6C7, #FFC93C); }
+  .quest { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .quest span { border-radius: 99px; padding: 8px 12px; font-size: 13.5px; font-weight: 650; background: var(--good-bg); color: var(--good); }
+  .quest span.no { background: #fff; color: var(--ink3); box-shadow: inset 0 0 0 1.5px var(--line); border: 0; }
+  .friends { display: flex; gap: 12px; overflow-x: auto; margin-top: 14px; padding-bottom: 4px; scrollbar-width: none; }
+  .friend { flex: none; width: 84px; text-align: center; font-size: 12.5px; font-weight: 650; }
+  .friend .ava { width: 70px; height: 70px; border-radius: 24px; margin: 0 auto 6px; }
+  .friend small { display: block; font-size: 11px; color: var(--ink3); font-weight: 600; }
+  .friend.add .ava { background: none; box-shadow: inset 0 0 0 2px var(--soft2); border: 0; color: var(--deep); font-size: 30px; }
+  .invite-hero { background: linear-gradient(135deg, var(--brand), color-mix(in oklab, var(--brand) 55%, #FFD23F)); color: var(--on-brand); border-radius: 20px; padding: 16px; margin-top: 12px; }
+  .invite-hero b { font: 800 20px var(--head); display: block; }
+  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .row3 .btn { height: 48px; padding: 0 8px; font-size: 13.5px; }
+
+  /* wardrobe */
+  .opt .rar { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); font: 800 9.5px var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 99px; background: #fff; box-shadow: 0 2px 6px -2px rgba(0,0,0,.3); white-space: nowrap; }
+  .opt.r1 .pic { background: linear-gradient(160deg, #EEF6FF, #D6E8FF); } .opt.r1 .rar { color: #2563EB; }
+  .opt.r2 .pic { background: linear-gradient(160deg, #F4EDFF, #E0CCFF); } .opt.r2 .rar { color: #7C3AED; }
+  .opt.r3 .pic { background: linear-gradient(160deg, #FFF8DB, #FFE08A); } .opt.r3 .rar { color: #A16207; }
+  .opt.r3:not(.locked) .pic { position: relative; } .opt.r3:not(.locked) .pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.75) 50%, transparent 65%); background-size: 250% 100%; animation: shine 2.4s infinite; }
+  @keyframes shine { 0% { background-position: 150% 0; } 100% { background-position: -100% 0; } }
+  .opt .lk { max-width: calc(100% - 12px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .opt .new { position: absolute; top: 6px; right: 6px; background: #FFD23F; color: #1B1622; font: 800 9.5px var(--body); padding: 3px 6px; border-radius: 99px; z-index: 2; }
+  .fxpic { font-size: 40px; letter-spacing: -6px; }
+  .wardhead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .preview { position: relative; }
+  .preview .aura i { bottom: 10%; }
+  .preview.twirl .hero { animation: spin .8s var(--ease); }
+
+  /* level-up reveal */
+  .reveal { position: fixed; inset: 0; z-index: 100; background: radial-gradient(circle at 50% 42%, color-mix(in oklab, var(--brand) 60%, #000), #0B0810 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center; padding: 24px; opacity: 0; transition: opacity .4s; }
+  .reveal.on { opacity: 1; }
+  .reveal .rays { position: absolute; width: 640px; height: 640px; left: 50%; top: 42%; transform: translate(-50%, -50%); background: repeating-conic-gradient(rgba(255,255,255,.14) 0 10deg, transparent 10deg 20deg); border-radius: 50%; mask: radial-gradient(circle, #000 20%, transparent 68%); animation: rays 14s linear infinite; opacity: 0; transition: opacity .6s; }
+  .reveal.shown .rays { opacity: 1; }
+  @keyframes rays { to { transform: translate(-50%, -50%) rotate(360deg); } }
+  .reveal .form { width: 230px; height: 230px; position: relative; z-index: 1; }
+  .reveal .form svg { width: 100%; height: 100%; }
+  .reveal .form.shadow svg { filter: brightness(0) invert(1) drop-shadow(0 0 22px rgba(255,255,255,.8)); }
+  .reveal .form.shake { animation: rshake .12s linear infinite; }
+  .reveal .form.pop { animation: rpop .7s var(--ease); }
+  @keyframes rshake { 0% { transform: translate(-3px, 1px) rotate(-2deg); } 50% { transform: translate(3px, -1px) rotate(2deg); } 100% { transform: translate(-3px, 1px) rotate(-2deg); } }
+  @keyframes rpop { 0% { transform: scale(.4); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  .reveal .flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .5s; z-index: 2; }
+  .reveal h1 { color: #fff; font-size: 34px; margin-top: 10px; position: relative; z-index: 1; }
+  .reveal p { color: rgba(255,255,255,.8); position: relative; z-index: 1; margin-top: 6px; }
+  .reveal .btns { display: flex; flex-direction: column; gap: 10px; width: min(320px, 100%); margin-top: 22px; position: relative; z-index: 1; opacity: 0; transition: opacity .5s .3s; }
+  .reveal.shown .btns { opacity: 1; }
+  .unlocks { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; position: relative; z-index: 1; }
+  .unlocks span { background: rgba(255,255,255,.16); padding: 6px 11px; border-radius: 99px; font-size: 13px; font-weight: 650; }
+  .story-prev { width: 62%; margin: 0 auto 14px; display: block; border-radius: 18px; box-shadow: var(--sh2); }
+  .steps-mini { font-size: 13.5px; color: var(--ink2); margin: 4px 0 14px; }
+  .steps-mini b { color: var(--ink); }
 </style>
 </head>
 <body>
 <div class="sky"></div>
 <div id="demo"></div>
 <main class="wrap">
-  <div class="top"><span class="brand" id="brandName"></span><button class="btn glass sm icon" id="outBtn" hidden aria-label="Lock"></button></div>
+  <div class="top"><span class="brand" id="brandName"></span><button class="btn glass sm icon" id="sndBtn" hidden aria-label="Sound"></button><button class="btn glass sm icon" id="outBtn" hidden aria-label="Lock"></button></div>
 
   <section id="loading" class="lock"><div class="skel" style="width:140px;height:140px;border-radius:40px;opacity:.4"></div></section>
 
@@ -132,11 +216,17 @@
   </section>
 
   <section id="home" hidden>
-    <div class="stage" id="stage"><div class="bubble" id="bubble"></div><div id="scene"></div><div class="tag" id="tags"></div><div class="tap-hint" id="tapHint">Tap me!</div></div>
+    <div class="stage" id="stage"><div class="bubble" id="bubble"></div><div id="scene"></div><div class="aura" id="aura"></div><div class="tag" id="tags"></div><div class="tap-hint" id="tapHint">Tap or throw me!</div></div>
+    <div class="acts" id="acts"></div>
     <div class="hello"><h1 id="hi"></h1><p id="moodLine"></p></div>
+    <div class="chiprow" id="chips"></div>
     <div class="cards">
       <div class="card next" id="nextCard"></div>
-      <div class="quick"><button class="btn white" id="custBtn"></button><button class="btn glass" id="treatBtn"></button></div>
+      <div class="quick"><button class="btn white" id="custBtn"></button><button class="btn glass" id="storyBtn"></button></div>
+      <div class="card" id="invite"></div>
+      <div class="card" id="badges"></div>
+      <div class="card" id="quest" hidden></div>
+      <div class="card" id="branches" hidden></div>
       <div class="card" id="treats"></div>
       <div class="card" id="notes"></div>
       <div class="card" id="history"></div>

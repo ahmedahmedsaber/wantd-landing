@@ -183,23 +183,23 @@ function sceneBg(type, W = 256, H = 112) {
   document.head.appendChild(FONT);
   const DEFS_INNER = DDEFS.replace(/^<svg[^>]*><defs>/, '').replace(/<\/defs><\/svg>$/, '') + FILTERS;
   const STAGES = [
-    { id: 'farm', name: 'The farm', min: 0 }, { id: 'kitchen', name: 'Kitchen', min: 2 }, { id: 'ramadan', name: 'Ramadan night', min: 2 },
+    { id: 'farm', name: 'The farm', min: 0 }, { id: 'kitchen', name: 'Kitchen', min: 2 }, { id: 'ramadan', name: 'Ramadan night', min: 2, badge: 'night' },
     { id: 'churn', name: 'The churn', min: 3 }, { id: 'sahel', name: 'Sahel beach', min: 3 }, { id: 'counter', name: 'Dara’s counter', min: 4 },
     { id: 'winter', name: 'Snow day', min: 4 }, { id: 'hive', name: 'Honey hive', min: 5 }, { id: 'gouna', name: 'Gouna sunset', min: 5 },
-    { id: 'caramel', name: 'Caramel drip', min: 6 }, { id: 'valentine', name: 'Love wall', min: 6 }, { id: 'pist', name: 'Pistachio garden', min: 7 },
-    { id: 'sink', name: 'Chocolate sink', min: 8 }, { id: 'party', name: 'Party', min: 8 }, { id: 'polaroid', name: 'Polaroid wall', min: 9 }, { id: 'neon', name: 'Neon cone', min: 10 },
+    { id: 'caramel', name: 'Caramel drip', min: 6 }, { id: 'valentine', name: 'Love wall', min: 6, badge: 'streak7' }, { id: 'pist', name: 'Pistachio garden', min: 7 },
+    { id: 'sink', name: 'Chocolate sink', min: 8 }, { id: 'party', name: 'Party', min: 8, badge: 'squad' }, { id: 'polaroid', name: 'Polaroid wall', min: 9 }, { id: 'neon', name: 'Neon cone', min: 10, badge: 'pioneer' },
   ];
   const OUTFITS = [
     { id: '', name: 'Phase flavour', colors: ['#F7D98C', '#E8B94E'], min: 0 },
     { id: 'straw', name: 'Strawberry', min: 4 }, { id: 'choc', name: 'Chocolate', min: 4 }, { id: 'mint', name: 'Mint', min: 5 },
-    { id: 'lemon', name: 'Lemon', min: 5 }, { id: 'cookie', name: 'Cookies', min: 6 }, { id: 'pink', name: 'Pink neon', min: 7 },
+    { id: 'lemon', name: 'Lemon', min: 5 }, { id: 'cookie', name: 'Cookies', min: 6 }, { id: 'pink', name: 'Pink neon', min: 7, badge: 'top10' },
     { id: 'pist', name: 'Pistachio', min: 7 }, { id: 'almond', name: 'Almond', min: 6 }, { id: 'honey', name: 'Honeycomb', min: 5 }, { id: 'vanilla', name: 'Vanilla', min: 4 },
   ].map(o => ({ ...o, colors: o.colors || FLV[o.id] }));
   const ACCS = [
     { id: 'bow', name: 'Bow', min: 1, slot: 'head' }, { id: 'beanie', name: 'Beanie', min: 2, slot: 'head' }, { id: 'shades', name: 'Shades', min: 3, slot: 'face' },
-    { id: 'scarf', name: 'Scarf', min: 4, slot: 'neck' }, { id: 'sunhat', name: 'Sun hat', min: 5, slot: 'head' }, { id: 'cherry', name: 'Cherry', min: 6, slot: 'top' },
-    { id: 'wafer', name: 'Wafer', min: 6, slot: 'top' }, { id: 'sprinkles', name: 'Sprinkles', min: 7, slot: 'top' }, { id: 'camera', name: 'Camera', min: 8, slot: 'hand' },
-    { id: 'fanous', name: 'Fanous', min: 8, slot: 'hand' }, { id: 'crown', name: 'Crown', min: 10, slot: 'head' },
+    { id: 'scarf', name: 'Scarf', min: 4, slot: 'neck' }, { id: 'sunhat', name: 'Sun hat', min: 5, slot: 'head', badge: 'early' }, { id: 'cherry', name: 'Cherry', min: 6, slot: 'top' },
+    { id: 'wafer', name: 'Wafer', min: 6, slot: 'top' }, { id: 'sprinkles', name: 'Sprinkles', min: 7, slot: 'top' }, { id: 'camera', name: 'Camera', min: 8, slot: 'hand', badge: 'friend' },
+    { id: 'fanous', name: 'Fanous', min: 8, slot: 'hand', badge: 'night' }, { id: 'crown', name: 'Crown', min: 10, slot: 'head', badge: 'legend' },
   ];
   const MOODS = {
     thriving: { label: 'Frosty', line: 'Brr! You came back. I’m perfectly frosty.' },
@@ -212,7 +212,8 @@ function sceneBg(type, W = 256, H = 112) {
   const svg = (vb, inner, cls = '') => `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" class="${cls}" preserveAspectRatio="xMidYMid meet"><defs>${DEFS_INNER}</defs>${inner}</svg>`;
   const body = (lv, look = {}, mood = 'happy') => honey(phaseOf(lv), mood, { fl: look.outfit || undefined, acc: (look.acc || []).filter(a => ACC[a]), quiet: true, noShadow: true });
   window.ST_CHAR = {
-    name: 'Honey', color: '#CD006A', levels: PH.length,
+    name: 'Honey', color: '#CD006A', levels: PH.length, treat: '🍯', faces: true,
+    fonts: [{ family: 'Fred', weight: 700, url: '/brands/daras/fonts/fred700.woff' }, { family: 'Fred', weight: 500, url: '/brands/daras/fonts/fred500.woff' }, { family: 'Leck', weight: 400, url: '/brands/daras/fonts/leck400.woff' }],
     stages: STAGES, outfits: OUTFITS, accessories: ACCS, maxAcc: 3,
     lines: ['Brr!', 'Scoop scoop!', 'Did someone say honeycomb?', 'I’m cool. Literally.', 'One more visit and I level up 👀', 'Don’t let me melt!', 'Sprinkles are my love language.', 'Wheee!'],
     mood(days, orders) {

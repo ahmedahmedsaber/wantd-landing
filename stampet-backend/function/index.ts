@@ -1,11 +1,11 @@
 // Stampet API: living Wallet loyalty cards for many brands (Supabase Edge Function, Deno).
 // Deploy with "Verify JWT" OFF: it checks sign-in itself, and customer pages have no login.
 //
-// Public:   brand_public · join · char_status · char_pin · char_get · char_save
+// Public:   brand_public · ref_info · join · char_status · char_pin · char_get · char_save · char_feed
 // Signed:   me
 // Staff+:   lookup · visit · customer_create · redeem · today
 // Admin:    customer_update · customer_delete · resync · pin_reset · visit_undo · staff_create · staff_update
-//           staff_delete · settings_save · menu_save · menu_delete · blast
+//           staff_delete · settings_save · menu_save · menu_delete · blast · branches_save · branch_delete
 // Stampet:  brand_create · brand_update
 //
 // Secrets: WALLETWALLET_API_KEY (WalletWallet Pro key). Optional: SITE_URL (default https://www.wantdeg.com).
@@ -38,14 +38,14 @@ type Rule = { id: string; kind: 'extra' | 'collect'; label: string; items: strin
 type Settings = {
   org_name: string; cooldown_min: number; join_open: boolean; ask_items: 'optional' | 'off'; rules: Rule[];
   instagram: string; order_url: string; hotline: string; how: string; welcome: string;
-  strips: { mode: 'order' | 'level' | 'none'; count: number }; levels: Level[];
+  strips: { mode: 'order' | 'level' | 'none'; count: number }; levels: Level[]; referral_bonus: number;
 };
 type Brand = { id: string; slug: string; name: string; color: string; color2: string; char_name: string; demo: boolean; active: boolean; settings: Settings };
 
 const BASE: Omit<Settings, 'levels' | 'org_name'> = {
   cooldown_min: 20, join_open: true, ask_items: 'optional', rules: [], instagram: '', order_url: '', hotline: '',
   how: 'Every visit helps your character grow. Every new look opens a treat.', welcome: 'Show this card at the counter and watch me grow.',
-  strips: { mode: 'none', count: 0 },
+  strips: { mode: 'none', count: 0 }, referral_bonus: 2,
 };
 function settingsOf(b: Any): Settings {
   const s = { ...BASE, org_name: b.name, ...(b.settings ?? {}) } as Settings;
@@ -163,7 +163,10 @@ function loginOf(v: unknown, slug: string) {
   if (!/^[a-z0-9._-]{3,30}$/.test(l)) throw new Oops('bad_login');
   return { login: l, email: `${l}@staff.${slug}.wantdeg.com` };
 }
-const COLS = 'id, brand_id, code, token, name, phone, orders, serial, share_url, google_url, pass_ok, source, created_at, last_visit_at, look, pin_set';
+const COLS = 'id, brand_id, code, token, name, phone, orders, serial, share_url, google_url, pass_ok, source, created_at, last_visit_at, look, pin_set, referred_by, referral_paid, feed_last, feed_streak, feed_best, hearts';
+const cairoDay = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+const cairoHour = (t: string) => +new Date(t).toLocaleString('en-US', { timeZone: 'Africa/Cairo', hour: 'numeric', hourCycle: 'h23' });
+const firstName = (n: unknown) => String(n ?? '').split(' ')[0];
 
 function withLevel(b: Brand, c: Any, redeemed: number[] = []) {
   const s = b.settings, n = c.orders | 0, i = levelIndex(n, s), next = s.levels[i + 1];
@@ -178,14 +181,14 @@ async function redeemedOf(customerId: string) {
   return (data ?? []).map((r) => r.level as number);
 }
 
-async function createCustomer(b: Brand, name: string, phone: string, source: string, by: string | null) {
+async function createCustomer(b: Brand, name: string, phone: string, source: string, by: string | null, refId: string | null = null) {
   const { data: ex } = await db.from('st_customers').select(COLS).eq('brand_id', b.id).eq('phone', phone).maybeSingle();
   if (ex) return { customer: ex, existed: true };
   const code = newCode(b), token = crypto.randomUUID().replace(/-/g, '');
   const card = await ww('POST', WW, passBody(b, { code, name, orders: 0, token }));
   const { data, error } = await db.from('st_customers').insert({
     brand_id: b.id, code, token, name, phone, orders: 0, serial: card.serialNumber ?? null, share_url: card.shareUrl ?? null,
-    google_url: card.googleSaveUrl ?? null, source, created_by: by,
+    google_url: card.googleSaveUrl ?? null, source, created_by: by, referred_by: refId,
   }).select(COLS).single();
   if (error) {
     if (card.serialNumber) await ww('DELETE', `${WW}/${card.serialNumber}`).catch(() => {});
@@ -224,19 +227,75 @@ async function byToken(token: unknown) {
 }
 const brandPublic = (b: Brand) => ({ slug: b.slug, name: b.name, color: b.color, color2: b.color2, char_name: b.char_name, demo: b.demo, join_open: b.settings.join_open });
 
+function feedOf(c: Any) {
+  const today = cairoDay(), yest = cairoDay(new Date(Date.now() - 86400000));
+  const alive = c.feed_last === today || c.feed_last === yest;
+  return { fed_today: c.feed_last === today, streak: alive ? c.feed_streak | 0 : 0, best: c.feed_best | 0, hearts: c.hearts | 0 };
+}
+
+type Badge = { id: string; icon: string; name: string; desc: string; earned: boolean };
+
 async function charData(b: Brand, c: Any) {
-  const red = await redeemedOf(c.id);
-  const w = withLevel(b, c, red);
-  const { data: v } = await db.from('st_visits').select('id, created_at, delta, bonus, st_visit_items(name, qty)').eq('customer_id', c.id).eq('undone', false).order('id', { ascending: false }).limit(8);
-  const s = b.settings;
+  const s = b.settings, red = await redeemedOf(c.id), w = withLevel(b, c, red);
+  const count = (q: Any) => q.then((r: Any) => r.count ?? 0);
+  const [vis, recent, tried, menu, branches, friends, ups, ahead, total] = await Promise.all([
+    db.from('st_visits').select('created_at, branch_id, source').eq('customer_id', c.id).eq('undone', false).order('id', { ascending: false }).limit(1000).then((r) => r.data ?? []),
+    db.from('st_visits').select('id, created_at, delta, bonus, source, note, st_visit_items(name, qty), st_branches(name)').eq('customer_id', c.id).eq('undone', false).order('id', { ascending: false }).limit(8).then((r) => r.data ?? []),
+    db.from('st_visit_items').select('menu_id').eq('customer_id', c.id).not('menu_id', 'is', null).then((r) => new Set((r.data ?? []).map((x) => x.menu_id))),
+    db.from('st_menu').select('id, name, category').eq('brand_id', b.id).eq('active', true).order('sort').then((r) => r.data ?? []),
+    db.from('st_branches').select('id, name').eq('brand_id', b.id).eq('active', true).order('sort').then((r) => r.data ?? []),
+    db.from('st_customers').select('name, orders, look, referral_paid, created_at').eq('referred_by', c.id).order('created_at', { ascending: false }).limit(50).then((r) => r.data ?? []),
+    db.from('st_level_ups').select('level, reached_at').eq('customer_id', c.id).order('level').then((r) => r.data ?? []),
+    count(db.from('st_customers').select('id', { count: 'exact', head: true }).eq('brand_id', b.id).gt('orders', c.orders | 0)),
+    count(db.from('st_customers').select('id', { count: 'exact', head: true }).eq('brand_id', b.id)),
+  ]);
+  // How many people reached each of my levels before me.
+  const ranks = await Promise.all(ups.map(async (u: Any) => ({
+    level: u.level, at: u.reached_at,
+    rank: 1 + await count(db.from('st_level_ups').select('customer_id', { count: 'exact', head: true }).eq('brand_id', b.id).eq('level', u.level).lt('reached_at', u.reached_at)),
+  })));
+  const scans = vis.filter((v: Any) => v.source !== 'referral' && v.source !== 'admin');
+  const been = new Set(scans.map((v: Any) => v.branch_id).filter(Boolean));
+  const hours = scans.map((v: Any) => cairoHour(v.created_at));
+  const triedMenu = menu.filter((m: Any) => tried.has(m.id)).length;
+  const came = friends.filter((f: Any) => f.referral_paid).length, feed = feedOf(c);
+  const L = s.levels, last = L.length, nameOfLv = (n: number) => L[n - 1]?.name ?? 'Level ' + n;
+  const B = (id: string, icon: string, name: string, desc: string, earned: boolean): Badge => ({ id, icon, name, desc, earned: !!earned });
+  const badges: Badge[] = [
+    B('first', '🎉', 'Hello!', 'Make your first visit', c.orders >= 1),
+    B('regular', '⭐', 'Regular', 'Reach 10 visits', c.orders >= 10),
+    B('early', '🌅', 'Early bird', 'Visit before 11am', hours.some((h) => h < 11)),
+    B('night', '🌙', 'Night owl', 'Visit after 10pm', hours.some((h) => h >= 22 || h < 4)),
+    B('streak3', '🔥', 'On fire', `Feed ${b.char_name} 3 days in a row`, feed.best >= 3),
+    B('streak7', '💖', 'Best friends', `Feed ${b.char_name} 7 days in a row`, feed.best >= 7),
+    B('friend', '🤝', 'Plus one', 'A friend joins with your link and visits', came >= 1),
+    B('squad', '👯', 'Squad goals', '3 friends join with your link and visit', came >= 3),
+    ...(menu.length >= 3 ? [B('taster', '😋', 'Taster', `Try ${Math.min(5, menu.length)} different items`, triedMenu >= Math.min(5, menu.length)),
+      B('menu', '🏆', 'Menu master', 'Try everything on the menu', triedMenu >= menu.length)] : []),
+    ...(branches.length >= 2 ? [B('explorer', '🗺️', 'Explorer', 'Visit every branch', branches.every((x: Any) => been.has(x.id)))] : []),
+    B('top10', '🏅', 'Top 10', `Be one of the 10 biggest ${b.char_name} fans`, c.orders >= 1 && ahead < 10),
+  ];
+  // Early-arrival badges: first 10 (and the very first) to reach a level.
+  for (const r of ranks) {
+    if (r.rank === 1) badges.push(B('first_' + r.level, '🥇', `First to ${nameOfLv(r.level)}`, `The very first to reach ${nameOfLv(r.level)}`, true));
+    else if (r.rank <= 10) badges.push(B('pioneer_' + r.level, '🚀', `Early ${nameOfLv(r.level)}`, `#${r.rank} to reach ${nameOfLv(r.level)}`, true));
+  }
+  const lastRank = ranks.find((r) => r.level === last);
+  badges.push(B('legend', '👑', `Top 10 ${nameOfLv(last)}`, `Be one of the first 10 to reach ${nameOfLv(last)}`, !!lastRank && lastRank.rank <= 10));
+  const mine = ranks.find((r) => r.level === w.level);
   return {
-    brand: { ...brandPublic(b), instagram: s.instagram, order_url: s.order_url },
+    brand: { ...brandPublic(b), instagram: s.instagram, order_url: s.order_url, referral_bonus: s.referral_bonus },
     me: {
-      first: String(c.name).split(' ')[0], orders: c.orders, level: w.level, level_name: w.level_name, next_name: w.next_name,
+      first: firstName(c.name), orders: c.orders, level: w.level, level_name: w.level_name, next_name: w.next_name,
       next_left: w.next_left, next_at: w.next_at, prev_at: w.prev_at, last_visit_at: c.last_visit_at, created_at: c.created_at, look: c.look ?? {}, code: c.code,
+      rank: c.orders >= 1 ? ahead + 1 : null, customers: total, level_rank: mine?.rank ?? null,
     },
-    levels: s.levels.map((l, k) => ({ level: k + 1, at: l.at, name: l.name, secret: k < w.level ? l.secret : null, order: k < w.level ? l.order : null, back: k < w.level ? l.back : null, redeemed: red.includes(k + 1) })),
-    history: (v ?? []).map((x: Any) => ({ at: x.created_at, delta: x.delta, bonus: x.bonus, items: (x.st_visit_items ?? []).map((i: Any) => i.name) })),
+    feed, badges,
+    levels: L.map((l, k) => ({ level: k + 1, at: l.at, name: l.name, secret: k < w.level ? l.secret : null, order: k < w.level ? l.order : null, back: k < w.level ? l.back : null, redeemed: red.includes(k + 1), rank: ranks.find((r) => r.level === k + 1)?.rank ?? null })),
+    tried: menu.map((m: Any) => ({ id: m.id, name: m.name, category: m.category, tried: tried.has(m.id) })),
+    branches: branches.map((x: Any) => ({ name: x.name, visited: been.has(x.id) })),
+    friends: friends.map((f: Any) => ({ first: firstName(f.name), level: levelIndex(f.orders, s) + 1, look: f.look ?? {}, came: !!f.referral_paid, at: f.created_at })),
+    history: recent.map((x: Any) => ({ at: x.created_at, delta: x.delta, bonus: x.bonus, source: x.source, note: x.source === 'referral' ? x.note : null, branch: x.st_branches?.name ?? null, items: (x.st_visit_items ?? []).map((i: Any) => i.name) })),
   };
 }
 
@@ -288,14 +347,48 @@ async function bonusFor(b: Brand, customerId: string, items: Item[]) {
   }
   return { bonus: Math.min(bonus, 20), why, finished };
 }
-async function addVisit(b: Brand, c: Any, o: { staff: string | null; staffName: string; items: Item[]; amount: number | null; count: number; source: string }) {
-  const { bonus, why, finished } = await bonusFor(b, c.id, o.items);
+// Remember when a customer first reached each level (for "first 10 to reach…" badges).
+async function recordLevels(b: Brand, c: Any, before: number, after: number) {
+  const before_i = levelIndex(before, b.settings), after_i = levelIndex(after, b.settings);
+  if (after_i <= before_i) return;
+  const rows = [];
+  for (let i = before_i + 1; i <= after_i; i++) rows.push({ customer_id: c.id, brand_id: b.id, level: i + 1 });
+  await db.from('st_level_ups').upsert(rows, { onConflict: 'customer_id,level', ignoreDuplicates: true });
+}
+
+// A friend who joined with someone's invite link makes their first visit: both get bonus visits.
+async function payReferral(b: Brand, c: Any) {
+  const rb = Math.max(0, b.settings.referral_bonus | 0);
+  if (!rb || !c.referred_by || c.referral_paid || (c.orders | 0) > 0) return 0;
+  const { data: claimed } = await db.from('st_customers').update({ referral_paid: true }).eq('id', c.id).eq('referral_paid', false).select('id');
+  if (!claimed?.length) return 0;
+  const { data: f } = await db.from('st_customers').select(COLS).eq('id', c.referred_by).eq('brand_id', b.id).maybeSingle();
+  if (f) {
+    const { data: up } = await db.rpc('st_add_visit', {
+      p_id: f.id, p_staff: null, p_staff_name: 'Friend invite', p_delta: rb, p_bonus: rb, p_amount: null, p_source: 'referral', p_items: [], p_note: `Friend invite: ${c.name}`,
+    });
+    if (up) {
+      const orders = (up as Any).orders;
+      await recordLevels(b, f, f.orders, orders);
+      const lvUp = levelIndex(orders, b.settings) > levelIndex(f.orders, b.settings);
+      await pushCard(b, { ...f, orders }, lvUp ? undefined : `${firstName(c.name)} used your invite! +${rb} visits for you. ${b.char_name} says thanks.`);
+    }
+  }
+  return rb;
+}
+
+async function addVisit(b: Brand, c: Any, o: { staff: string | null; staffName: string; items: Item[]; amount: number | null; count: number; source: string; branch?: string | null }) {
+  const r0 = await bonusFor(b, c.id, o.items);
+  const ref = await payReferral(b, c);
+  const bonus = Math.min(30, r0.bonus + ref), why = ref ? [...r0.why, 'Friend invite'] : r0.why, finished = r0.finished;
   const { data: up, error } = await db.rpc('st_add_visit', {
     p_id: c.id, p_staff: o.staff, p_staff_name: o.staffName, p_delta: o.count + bonus, p_bonus: bonus,
     p_amount: o.amount, p_source: o.source, p_items: o.items, p_note: why.length ? 'Bonus: ' + why.join(', ') : null,
   });
   if (error) throw error;
   const res = up as { orders: number; visit_id: number };
+  if (o.branch) await db.from('st_visits').update({ branch_id: o.branch }).eq('id', res.visit_id);
+  await recordLevels(b, c, c.orders, res.orders);
   if (finished.length) await db.from('st_rule_done').insert(finished.map((rule_id) => ({ customer_id: c.id, rule_id, visit_id: res.visit_id })));
   const fresh = { ...c, orders: res.orders, last_visit_at: new Date().toISOString() };
   const before = levelIndex(c.orders, b.settings), after = levelIndex(fresh.orders, b.settings);
@@ -352,7 +445,9 @@ async function brandAction(action: string, b: Any, x: Ctx) {
       if (amount !== null && (!Number.isFinite(amount) || amount < 0 || amount > 100000)) throw new Oops('bad_amount');
       if (amount === null && items.length && items.every((i) => i.price != null)) amount = items.reduce((a, i) => a + i.qty * (i.price ?? 0), 0);
       const count = Math.min(5, Math.max(1, Math.floor(+b.count || 1)));
-      const r = await addVisit(B, c, { staff: x.id, staffName: x.name, items, amount, count, source: 'scan' });
+      let branch: string | null = null;
+      if (b.branch_id) { const { data: br } = await db.from('st_branches').select('id').eq('id', String(b.branch_id)).eq('brand_id', B.id).maybeSingle(); branch = br?.id ?? null; }
+      const r = await addVisit(B, c, { staff: x.id, staffName: x.name, items, amount, count, source: 'scan', branch });
       return json({ ok: true, pushed: r.pushed, level_up: r.levelUp, bonus: r.bonus, bonus_why: r.why, customer: withLevel(B, r.fresh, await redeemedOf(c.id)) });
     }
     case 'customer_create': {
@@ -372,7 +467,7 @@ async function brandAction(action: string, b: Any, x: Ctx) {
       const since = new Date(Date.now() - (new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' })).getTime() - start.getTime())).toISOString();
       const { data: v } = await db.from('st_visits').select('id, created_at, delta, bonus, amount, staff_id, staff_name, undone, source, st_customers(name, orders)')
         .eq('brand_id', B.id).gte('created_at', since).order('id', { ascending: false }).limit(200);
-      const live = (v ?? []).filter((r: Any) => !r.undone && r.source !== 'admin');
+      const live = (v ?? []).filter((r: Any) => !r.undone && r.source !== 'admin' && r.source !== 'referral');
       const { count: fresh } = await db.from('st_customers').select('id', { count: 'exact', head: true }).eq('brand_id', B.id).gte('created_at', since);
       const { count: red } = await db.from('st_redeems').select('id', { count: 'exact', head: true }).eq('brand_id', B.id).gte('created_at', since);
       return json({
@@ -394,6 +489,7 @@ async function brandAction(action: string, b: Any, x: Ctx) {
       if (error) { if (error.code === '23505') throw new Oops('phone_taken'); throw error; }
       if (patch.orders !== undefined && patch.orders !== c.orders)
         await db.from('st_visits').insert({ brand_id: B.id, customer_id: c.id, staff_name: x.name, delta: patch.orders - c.orders, orders_after: patch.orders, source: 'admin', note: 'Changed by admin' });
+      if (patch.orders !== undefined) await recordLevels(B, c, c.orders, patch.orders);
       const pushed = await pushCard(B, data);
       return json({ ok: true, pushed, customer: withLevel(B, { ...data, pass_ok: pushed }) });
     }
@@ -471,6 +567,7 @@ async function brandAction(action: string, b: Any, x: Ctx) {
         join_open: d.join_open === undefined ? cur.join_open : !!d.join_open,
         ask_items: (d.ask_items ?? cur.ask_items) === 'off' ? 'off' : 'optional',
         instagram: txt(d.instagram ?? cur.instagram, 200), order_url: txt(d.order_url ?? cur.order_url, 200), hotline: txt(d.hotline ?? cur.hotline, 40),
+        referral_bonus: Math.min(10, Math.max(0, Math.floor(+(d.referral_bonus ?? cur.referral_bonus) || 0))),
         how: txt(d.how ?? cur.how, 250) || cur.how, welcome: txt(d.welcome ?? cur.welcome, 200) || cur.welcome,
         // Visit counts per level stay fixed: the card pictures are drawn for them.
         levels: cur.levels.map((def, i) => {
@@ -500,6 +597,19 @@ async function brandAction(action: string, b: Any, x: Ctx) {
       if (noId.length) { const { error } = await db.from('st_menu').insert(noId); if (error) throw error; }
       return json({ ok: true });
     }
+    case 'branches_save': {
+      const list = (Array.isArray(b.branches) ? b.branches.slice(0, 50) : []).map((x: Any, i: number) => {
+        const name = txt(x?.name, 60); if (!name) throw new Oops('bad_item');
+        const r: Any = { brand_id: B.id, name, active: x?.active !== false, sort: i };
+        if (x?.id) r.id = String(x.id);
+        return r;
+      });
+      const withId = list.filter((r: Any) => r.id), noId = list.filter((r: Any) => !r.id);
+      if (withId.length) { const { error } = await db.from('st_branches').upsert(withId); if (error) throw error; }
+      if (noId.length) { const { error } = await db.from('st_branches').insert(noId); if (error) throw error; }
+      return json({ ok: true });
+    }
+    case 'branch_delete': { await db.from('st_branches').delete().eq('id', String(b.id ?? '')).eq('brand_id', B.id); return json({ ok: true }); }
     case 'menu_delete': { await db.from('st_menu').delete().eq('id', String(b.id ?? '')).eq('brand_id', B.id); return json({ ok: true }); }
     case 'blast': {
       const message = txt(b.message, 160);
@@ -582,10 +692,18 @@ async function charAction(action: string, b: Any) {
   }
   await checkSession(c.id, b.session);
   if (action === 'char_get') return json({ ok: true, data: await charData(B, c) });
+  if (action === 'char_feed') {
+    const today = cairoDay(), yest = cairoDay(new Date(Date.now() - 86400000));
+    if (c.feed_last === today) return json({ ok: true, already: true, feed: feedOf(c) });
+    const streak = c.feed_last === yest ? (c.feed_streak | 0) + 1 : 1;
+    const patch = { feed_last: today, feed_streak: streak, feed_best: Math.max(streak, c.feed_best | 0), hearts: (c.hearts | 0) + 1 };
+    await db.from('st_customers').update(patch).eq('id', c.id);
+    return json({ ok: true, already: false, feed: feedOf({ ...c, ...patch }) });
+  }
   if (action === 'char_save') {
     const l = (b.look ?? {}) as Any, id = (v: unknown) => String(v ?? '').replace(/[^a-z0-9_-]/gi, '').slice(0, 20);
     const look = {
-      outfit: id(l.outfit), stage: id(l.stage), nickname: txt(l.nickname, 16),
+      outfit: id(l.outfit), stage: id(l.stage), fx: id(l.fx), nickname: txt(l.nickname, 16),
       acc: (Array.isArray(l.acc) ? l.acc : []).map(id).filter(Boolean).slice(0, 3),
     };
     await db.from('st_customers').update({ look }).eq('id', c.id);
@@ -602,7 +720,10 @@ async function join(b: Any) {
   const since = new Date(Date.now() - 10 * 60000).toISOString();
   const { count } = await db.from('st_customers').select('id', { count: 'exact', head: true }).eq('brand_id', B.id).eq('source', 'join').gte('created_at', since);
   if ((count ?? 0) > 60) throw new Oops('busy', 429);
-  const { customer, existed } = await createCustomer(B, nameOf(b.name), phoneOf(b.phone), 'join', null);
+  let refId: string | null = null;
+  const refCode = String(b.ref ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (refCode) { const { data: f } = await db.from('st_customers').select('id').eq('brand_id', B.id).eq('code', refCode).maybeSingle(); refId = f?.id ?? null; }
+  const { customer, existed } = await createCustomer(B, nameOf(b.name), phoneOf(b.phone), 'join', null, refId);
   if (!existed) {
     await db.from('st_pins').upsert({ customer_id: customer.id, hash: await pinHash(pin), fails: 0 });
     await db.from('st_customers').update({ pin_set: true }).eq('id', customer.id);
@@ -621,6 +742,12 @@ Deno.serve(async (req) => {
     const b = (await req.json().catch(() => ({}))) as Any;
     if (action === 'brand_public') { const B = await brandBy(b.slug); return json({ brand: brandPublic(B), levels: B.settings.levels.map((l) => ({ at: l.at, name: l.name })) }); }
     if (action === 'join') return await join(b);
+    if (action === 'ref_info') {
+      const B = await brandBy(b.slug), code = String(b.ref ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const { data: f } = code ? await db.from('st_customers').select('name, orders, look').eq('brand_id', B.id).eq('code', code).maybeSingle() : { data: null };
+      if (!f) return json({ ok: false });
+      return json({ ok: true, first: firstName(f.name), level: levelIndex(f.orders, B.settings) + 1, look: f.look ?? {}, bonus: B.settings.referral_bonus });
+    }
     if (action.startsWith('char_')) return await charAction(action, b);
     const w = await who(req);
     if (action === 'me') {

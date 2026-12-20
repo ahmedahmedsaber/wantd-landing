@@ -241,6 +241,67 @@
     };
   };
 
+
+  /* ---------- tiny sound effects (made in the browser, no files) ---------- */
+  var actx = null;
+  ST.muted = function () { return localStorage.getItem('st-mute') === '1'; };
+  ST.sfx = function (name) {
+    if (ST.muted()) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      var t = actx.currentTime;
+      var tone = function (f1, f2, at, dur, type, vol) {
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type || 'sine'; o.frequency.setValueAtTime(f1, t + at); o.frequency.exponentialRampToValueAtTime(f2, t + at + dur);
+        g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(vol || .18, t + at + .012); g.gain.exponentialRampToValueAtTime(0.0001, t + at + dur);
+        o.connect(g); g.connect(actx.destination); o.start(t + at); o.stop(t + at + dur + .02);
+      };
+      ({
+        pop: function () { tone(500, 900, 0, .09, 'sine', .2); },
+        boing: function () { tone(180, 520, 0, .18, 'triangle', .22); tone(520, 260, .16, .16, 'triangle', .14); },
+        chomp: function () { tone(220, 120, 0, .07, 'square', .08); tone(240, 110, .12, .07, 'square', .08); },
+        sparkle: function () { [0, .06, .12].forEach(function (d, i) { tone(1200 + i * 300, 1800 + i * 300, d, .12, 'sine', .08); }); },
+        whoosh: function () { tone(900, 200, 0, .25, 'sawtooth', .04); },
+        beat: function () { tone(140, 60, 0, .12, 'sine', .3); },
+        snore: function () { tone(110, 90, 0, .5, 'sawtooth', .03); },
+        click: function () { tone(1400, 1200, 0, .03, 'square', .04); },
+        levelup: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, f * 1.01, i * .11, .22, 'triangle', .16); }); },
+        sad: function () { tone(400, 260, 0, .35, 'triangle', .12); }
+      }[name] || function () {})();
+    } catch (e) { /* no audio */ }
+  };
+
+  /* ---------- SVG string -> image (for canvas), with fonts embedded ---------- */
+  var fontCss = {};
+  ST.fontsCss = async function (fonts) {
+    var out = '';
+    for (var i = 0; i < (fonts || []).length; i++) {
+      var f = fonts[i];
+      if (!fontCss[f.url]) {
+        try {
+          var buf = await (await fetch(f.url)).arrayBuffer(), bin = '', u = new Uint8Array(buf);
+          for (var k = 0; k < u.length; k += 8192) bin += String.fromCharCode.apply(null, u.subarray(k, k + 8192));
+          fontCss[f.url] = "@font-face{font-family:'" + f.family + "';font-weight:" + (f.weight || 400) + ";src:url(data:font/woff;base64," + btoa(bin) + ") format('woff')}";
+        } catch (e) { fontCss[f.url] = ''; }
+      }
+      out += fontCss[f.url];
+    }
+    return out;
+  };
+  ST.svgImage = function (svg, w, h, css) {
+    svg = svg.replace(/<svg([^>]*)>/, function (m, a) {
+      a = a.replace(/\s(width|height)="[^"]*"/g, '');
+      return '<svg' + a + ' width="' + w + '" height="' + h + '">' + (css ? '<style>' + css + '</style>' : '');
+    });
+    if (svg.indexOf('xmlns=') < 0) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+    return new Promise(function (res, rej) {
+      var img = new Image(); img.onload = function () { res(img); }; img.onerror = rej;
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  };
+  ST.viewBox = function (svg) { var m = svg.match(/viewBox="([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)"/); return m ? { w: +m[3], h: +m[4] } : { w: 1, h: 1 }; };
+
   ST.demoBar = function (b) {
     if (!b || !b.demo) return '';
     return '<div class="demo-bar">Demo by <b>Stampet</b> · not affiliated with ' + esc(b.name) + '</div>';

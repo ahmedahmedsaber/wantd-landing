@@ -17,6 +17,7 @@ admin/, config.js          wantd admin (unchanged) and the Supabase URL + publis
 ## Stampet setup (one time)
 
 1. Supabase (wantd project) → SQL Editor → run `stampet-backend/stampet.sql`. It is safe to run again.
+   Then run `stampet-backend/stampet-2-play.sql` (branches, friend invites, feeding, level-up ranks). Also safe to run again.
    It makes the `st_*` tables, adds Lil Kitchen (copying the old `lk_*` customers, staff and visits) and the Dara’s demo.
 2. In the same editor, run the line at the bottom of that file with your email, to make yourself a Stampet admin.
 3. Edge Functions → `smooth-task` → paste `stampet-backend/function/index.ts` → Deploy. Keep **Verify JWT** off.

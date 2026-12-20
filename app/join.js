@@ -3,7 +3,7 @@
   'use strict';
   var $ = ST.$, esc = ST.esc;
   var slug = (location.pathname.match(/^\/b\/([a-z0-9-]+)/) || [])[1];
-  var B = null, C = null;
+  var B = null, C = null, ref = (new URLSearchParams(location.search).get('ref') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
 
   var pins = ST.$$('#pins input');
   pins.forEach(function (p, i) {
@@ -32,6 +32,18 @@
       $('#forms').innerHTML = pick.map(function (i, k) {
         return (k ? '<span class="arrow">' + ST.icon('next') + '</span>' : '') + '<div><div class="pic' + (k ? ' sil' : '') + '">' + C.avatar(i + 1, {}, 'happy') + '</div>' + (k ? (k === pick.length - 1 ? '???' : 'Visit ' + L[i].at) : esc(L[i].name)) + '</div>';
       }).join('');
+      if (ref) {
+        try {
+          var f = await ST.fn('ref_info', { slug: slug, ref: ref }, { anon: true });
+          if (f.ok) {
+            $('#who').innerHTML = '<div style="display:flex;justify-content:center;align-items:flex-end;gap:0;height:100%"><div style="width:58%;height:88%">' + C.avatar(Math.max(1, f.level), f.look, 'happy') + '</div><div style="width:50%;height:70%">' + C.avatar(1, {}, 'happy') + '</div></div>';
+            $('#who').style.width = '260px';
+            $('#say').textContent = f.first + '’s ' + B.char_name + ' wants a friend!';
+            $('#h1').textContent = f.first + ' invited you';
+            $('#sub').textContent = f.bonus ? 'Get your own ' + B.char_name + '. After your first visit, you and ' + f.first + ' both get +' + f.bonus + ' visits.' : 'Get your own ' + B.char_name + '. It grows every visit.';
+          } else ref = '';
+        } catch (e) { ref = ''; }
+      }
       if (!B.join_open) { $('#f').innerHTML = '<p class="muted center">Sign-ups are closed right now. Ask at the counter.</p>'; }
     } catch (e) {
       $('#h1').textContent = 'Not found'; $('#sub').textContent = 'This page does not exist.'; $('#formCard').hidden = true; $('#say').hidden = true;
@@ -46,7 +58,7 @@
     if (pin.length !== 4) return void ($('#err').textContent = 'Make a 4-number PIN.');
     ST.busy(btn, true, 'Making your card…');
     try {
-      var r = await ST.fn('join', { slug: slug, name: f.name.value, phone: f.phone.value, pin: pin, website: f.website.value }, { anon: true });
+      var r = await ST.fn('join', { slug: slug, name: f.name.value, phone: f.phone.value, pin: pin, website: f.website.value, ref: ref }, { anon: true });
       done(r);
     } catch (er) { ST.busy(btn, false); $('#err').textContent = ST.say(er); }
   });
