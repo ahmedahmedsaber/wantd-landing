@@ -176,6 +176,26 @@
   /* level-up reveal */
   .reveal { position: fixed; inset: 0; z-index: 100; background: radial-gradient(circle at 50% 42%, color-mix(in oklab, var(--brand) 60%, #000), #0B0810 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center; padding: 24px; opacity: 0; transition: opacity .4s; }
   .reveal.on { opacity: 1; }
+  .reveal { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; justify-content: safe center; padding-top: max(56px, env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  .reveal > * { flex: none; }
+  .reveal .rv-x { position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px; z-index: 5; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.18); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
+  .reveal .unlocks { max-width: 340px; }
+  @media (max-height: 700px) { .reveal .form { width: 170px; height: 170px; } .reveal h1 { font-size: 28px; } }
+  .stage .hero.flip { animation: flip .95s var(--ease); }
+  .stage .hero.giggle { animation: giggle .12s linear 12; }
+  .stage .hero.yawn { animation: yawn 1.4s ease-in-out; }
+  .stage .hero.peek { animation: peek 1.2s var(--ease); }
+  .stage .hero.hug { animation: hug .9s ease-in-out infinite; }
+  @keyframes flip { 0% { transform: scale(1.1, .88); } 25% { transform: translateY(-38%) rotate(-120deg); } 55% { transform: translateY(-42%) rotate(-270deg); } 85% { transform: translateY(0) rotate(-360deg) scale(1.1, .9); } 100% { transform: rotate(-360deg); } }
+  @keyframes giggle { 0%, 100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(-3%) rotate(-4deg); } 75% { transform: translateX(3%) rotate(4deg); } }
+  @keyframes yawn { 0%, 100% { transform: none; } 40% { transform: scale(.96, 1.08); } 70% { transform: scale(1.03, .97); } }
+  @keyframes peek { 0%, 100% { transform: none; } 30%, 70% { transform: translateY(-6%) scale(1.06) rotate(-6deg); } 50% { transform: translateY(-6%) scale(1.06) rotate(6deg); } }
+  @keyframes hug { 0%, 100% { transform: scale(1.06, .96); } 50% { transform: scale(1.1, .93); } }
+  .stage .spot { position: absolute; width: 26px; height: 10px; margin: -5px 0 0 -13px; border-radius: 50%; border: 2px solid rgba(255,255,255,.9); pointer-events: none; z-index: 3; animation: spot .7s ease-out forwards; }
+  @keyframes spot { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+  .stage .fall { position: absolute; top: 0; font-size: 30px; pointer-events: none; z-index: 3; will-change: transform; filter: drop-shadow(0 3px 3px rgba(0,0,0,.25)); }
+  .stage .hud { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4; background: rgba(0,0,0,.55); color: #fff; padding: 6px 14px; border-radius: 99px; font: 800 15px var(--body); backdrop-filter: blur(6px); white-space: nowrap; }
+  .stage .count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 4; font: 900 72px var(--head, sans-serif); color: #fff; text-shadow: 0 6px 24px rgba(0,0,0,.45); pointer-events: none; animation: rpop .5s var(--ease); }
   .reveal .rays { position: absolute; width: 640px; height: 640px; left: 50%; top: 42%; transform: translate(-50%, -50%); background: repeating-conic-gradient(rgba(255,255,255,.14) 0 10deg, transparent 10deg 20deg); border-radius: 50%; mask: radial-gradient(circle, #000 20%, transparent 68%); animation: rays 14s linear infinite; opacity: 0; transition: opacity .6s; }
   .reveal.shown .rays { opacity: 1; }
   @keyframes rays { to { transform: translate(-50%, -50%) rotate(360deg); } }

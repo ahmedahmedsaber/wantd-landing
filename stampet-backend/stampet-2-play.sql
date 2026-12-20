@@ -158,3 +158,16 @@ begin
     (b, 'OG fries', 'Sides', 9), (b, 'Cheese fries', 'Sides', 10), (b, 'Truffle fries', 'Sides', 11),
     (b, 'Mini pancakes', 'Sweets', 12);
 end $$;
+
+-- ---------------------------------------------------------------- the customer's own Wallet picture (dressed-up look)
+alter table public.st_customers add column if not exists strip_url text;
+alter table public.st_customers add column if not exists strip_level integer;
+alter table public.st_customers add column if not exists strip_at timestamptz;
+do $$
+begin
+  if to_regclass('storage.buckets') is not null then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+    values ('st-strips', 'st-strips', true, 1500000, array['image/png'])
+    on conflict (id) do nothing;
+  end if;
+end $$;

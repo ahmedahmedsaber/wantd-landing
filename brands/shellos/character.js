@@ -262,7 +262,7 @@ function sceneBg(type, W = 256, H = 112) {
       const hero = `<g transform="translate(${128 - 100 * k} ${fl + 3 - 192 * k}) scale(${k})"><g class="hero">${body(lv, look, mood)}</g></g>`;
       return svg(`0 0 ${W} ${H}`, sceneBg(stg, W, H) + `<ellipse cx="128" cy="${fl + 2}" rx="${46 * k}" ry="${5 * k}" fill="#000" opacity=".14" class="hero-shadow"/>` + hero, 'scene');
     },
-    strip(lv) { return svg('0 0 256 98', sceneBg(PH[phaseOf(lv) - 1].bg, 256, 98) + `<g transform="translate(${128 - 100 * .46} ${84 + 3 - 192 * .46}) scale(.46)">${body(lv, {}, 'thriving')}</g>`); },
+    strip(lv, look = {}) { return svg('0 0 256 98', sceneBg(look.stage || PH[phaseOf(lv) - 1].bg, 256, 98) + `<g transform="translate(${128 - 100 * .46} ${84 + 3 - 192 * .46}) scale(.46)">${body(lv, look, 'thriving')}</g>`); },
     logo(k = 1) { return svg('-44 -44 88 88', logo(0, 0, k)); },
   };
 })();

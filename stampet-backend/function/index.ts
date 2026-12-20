@@ -104,6 +104,8 @@ function passBody(b: Brand, c: Any, note?: string, extra: { label: string; value
   const st = s.strips ?? { mode: 'none', count: 0 };
   if (st.mode === 'order' && st.count) body.stripURL = `${img}/strip${Math.min(Math.max(n, 1), st.count)}.png`;
   if (st.mode === 'level' && st.count) body.stripURL = `${img}/strip${Math.min(Math.max(i + 1, 1), st.count)}.png`;
+  // The customer's own dressed-up picture, made on the character page, while it still matches their level.
+  if (c.strip_url && (c.strip_level | 0) === i + 1) body.stripURL = c.strip_url;
   return body;
 }
 
@@ -163,7 +165,7 @@ function loginOf(v: unknown, slug: string) {
   if (!/^[a-z0-9._-]{3,30}$/.test(l)) throw new Oops('bad_login');
   return { login: l, email: `${l}@staff.${slug}.wantdeg.com` };
 }
-const COLS = 'id, brand_id, code, token, name, phone, orders, serial, share_url, google_url, pass_ok, source, created_at, last_visit_at, look, pin_set, referred_by, referral_paid, feed_last, feed_streak, feed_best, hearts';
+const COLS = 'id, brand_id, code, token, name, phone, orders, serial, share_url, google_url, pass_ok, source, created_at, last_visit_at, look, pin_set, referred_by, referral_paid, feed_last, feed_streak, feed_best, hearts, strip_url, strip_level, strip_at';
 const cairoDay = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const cairoHour = (t: string) => +new Date(t).toLocaleString('en-US', { timeZone: 'Africa/Cairo', hour: 'numeric', hourCycle: 'h23' });
 const firstName = (n: unknown) => String(n ?? '').split(' ')[0];
@@ -287,7 +289,7 @@ async function charData(b: Brand, c: Any) {
     brand: { ...brandPublic(b), instagram: s.instagram, order_url: s.order_url, referral_bonus: s.referral_bonus },
     me: {
       first: firstName(c.name), orders: c.orders, level: w.level, level_name: w.level_name, next_name: w.next_name,
-      next_left: w.next_left, next_at: w.next_at, prev_at: w.prev_at, last_visit_at: c.last_visit_at, created_at: c.created_at, look: c.look ?? {}, code: c.code,
+      next_left: w.next_left, next_at: w.next_at, prev_at: w.prev_at, last_visit_at: c.last_visit_at, created_at: c.created_at, look: c.look ?? {}, code: c.code, strip_level: c.strip_url ? c.strip_level : null,
       rank: c.orders >= 1 ? ahead + 1 : null, customers: total, level_rank: mine?.rank ?? null,
     },
     feed, badges,
@@ -706,8 +708,27 @@ async function charAction(action: string, b: Any) {
       outfit: id(l.outfit), stage: id(l.stage), fx: id(l.fx), nickname: txt(l.nickname, 16),
       acc: (Array.isArray(l.acc) ? l.acc : []).map(id).filter(Boolean).slice(0, 3),
     };
-    await db.from('st_customers').update({ look }).eq('id', c.id);
-    return json({ ok: true, look });
+    const patch: Any = { look };
+    let wallet = false;
+    const pic = typeof b.strip === 'string' ? b.strip : '';
+    if (pic.startsWith('data:image/png;base64,') && c.serial) {
+      const bytes = Uint8Array.from(atob(pic.slice(22)), (ch) => ch.charCodeAt(0));
+      const png = bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+      const recent = c.strip_at && Date.now() - new Date(c.strip_at).getTime() < 15000;
+      if (png && bytes.length < 1_500_000 && !recent) {
+        const path = `${B.slug}/${c.id}/${Date.now()}.png`;
+        const up = await db.storage.from('st-strips').upload(path, bytes, { contentType: 'image/png', cacheControl: '31536000' });
+        if (!up.error) {
+          const old = String(c.strip_url ?? '').split('/st-strips/')[1];
+          if (old) await db.storage.from('st-strips').remove([old]);
+          patch.strip_url = db.storage.from('st-strips').getPublicUrl(path).data.publicUrl;
+          patch.strip_level = withLevel(B, c).level; patch.strip_at = new Date().toISOString();
+        } else console.error('strip upload', up.error.message);
+      }
+    }
+    await db.from('st_customers').update(patch).eq('id', c.id);
+    if (patch.strip_url) wallet = await pushCard(B, { ...c, ...patch }, b.quiet ? undefined : `${look.nickname || B.char_name} has a new look ✨`);
+    return json({ ok: true, look, wallet, strip_level: patch.strip_level ?? null });
   }
   return json({ error: 'unknown_action' }, 404);
 }

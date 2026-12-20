@@ -121,10 +121,20 @@
   }
 
   /* ================================================================ the stage: draw + physics */
-  var P = { x: 0, y: 0, vx: 0, vy: 0, rot: 0, raf: 0, active: false, held: false, hard: false };
+  var P = { x: 0, y: 0, vx: 0, vy: 0, rot: 0, raf: 0, active: false, held: false, hard: false, lean: 0, leanTo: 0, walk: 0 };
   var toss = null;
   function scaleOf() { var mtx = toss && toss.parentNode.getScreenCTM && toss.parentNode.getScreenCTM(); return mtx ? mtx.a : 1; }
-  function applyToss() { if (!toss) return; var k = scaleOf() || 1; var c = toss._c || [0, 0]; toss.setAttribute('transform', 'translate(' + (P.x / k) + ' ' + (P.y / k) + ') rotate(' + P.rot + ' ' + c[0] + ' ' + c[1] + ')'); }
+  function applyToss() { if (!toss) return; var k = scaleOf() || 1; var c = toss._c || [0, 0]; toss.setAttribute('transform', 'translate(' + (P.x / k) + ' ' + (P.y / k) + ') rotate(' + (P.rot + P.lean) + ' ' + c[0] + ' ' + c[1] + ')'); }
+  var leanRaf = 0;
+  function leanTo(v) {
+    P.leanTo = Math.max(-14, Math.min(14, v)); if (leanRaf) return;
+    (function go() {
+      if (P.held || P.active) { P.lean = 0; leanRaf = 0; return; }
+      P.lean += (P.leanTo - P.lean) * .14; applyToss();
+      if (Math.abs(P.leanTo - P.lean) > .05) leanRaf = requestAnimationFrame(go); else leanRaf = 0;
+    })();
+  }
+  function lookAt(clientX) { var c = heroCenter(), st = $('#stage').getBoundingClientRect(); leanTo(((clientX - st.left) - c.x) / st.width * 30); }
   function hero() { return $('#scene .hero'); }
   function draw(face) {
     var md = face || (sleeping ? 'sleepy' : mood.id);
@@ -151,7 +161,7 @@
   function act(name, ms) {
     var h = hero(); if (!h || P.held || P.active) return;
     var keep = h.classList.contains('sad');
-    h.classList.remove('hop', 'wiggle', 'spin', 'squish', 'sad', 'chomp', 'dance', 'land'); void h.getBBox();
+    h.classList.remove('hop', 'wiggle', 'spin', 'squish', 'sad', 'chomp', 'dance', 'land', 'flip', 'giggle', 'yawn', 'peek', 'hug'); void h.getBBox();
     h.classList.add(name);
     setTimeout(function () { h.classList.remove(name); if (keep) h.classList.add('sad'); }, ms || 950);
   }
@@ -203,16 +213,21 @@
     var st = $('#stage'), start = null, last = null, can = false;
     st.onpointerdown = function (e) {
       touch(); motionAsk();
+      if (game.on) { steer(e.clientX); start = { game: 1 }; try { st.setPointerCapture(e.pointerId); } catch (er) { /* ok */ } return; }
       var r = hero() ? hero().getBoundingClientRect() : null;
       can = !!r && e.clientX > r.left - 24 && e.clientX < r.right + 24 && e.clientY > r.top - 24 && e.clientY < r.bottom + 24;
       start = { x: e.clientX, y: e.clientY, px: P.x, py: P.y }; last = { x: e.clientX, y: e.clientY, t: performance.now(), vx: 0, vy: 0 };
       try { st.setPointerCapture(e.pointerId); } catch (er) { /* ok */ }
+      clearTimeout(hugT); hugged = false;
+      if (can) hugT = setTimeout(function () { if (start && !P.held) { hugged = true; hug(); } }, 520);
     };
     st.onpointermove = function (e) {
-      if (!start) return;
+      if (game.on) { if (start) steer(e.clientX); return; }
+      if (!start || !can) { if (!P.held && !P.active && !P.walk) lookAt(e.clientX); if (!start) return; }
       var dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (Math.hypot(dx, dy) > 8) clearTimeout(hugT);
       if (!P.held && can && Math.hypot(dx, dy) > 8) {
-        P.held = true; cancelAnimationFrame(P.raf); P.active = false;
+        P.held = true; P.lean = 0; P.walk = 0; cancelAnimationFrame(P.raf); P.active = false;
         var h = hero(); if (h) h.classList.add('held');
         $('#tapHint').style.opacity = 0; say(rnd(['Hey! Put me down!', 'Wheee?', 'I’m flying!']), 1400);
       }
@@ -225,6 +240,8 @@
     };
     st.onpointerup = st.onpointercancel = function (e) {
       if (!start) return;
+      if (start.game) { start = null; return; }
+      clearTimeout(hugT); if (hugged) { hugged = false; start = null; hugEnd(); return; }
       var moved = Math.hypot(e.clientX - start.x, e.clientY - start.y); start = null;
       if (P.held) {
         P.held = false; P.vx = Math.max(-38, Math.min(38, last.vx)); P.vy = Math.max(-42, Math.min(30, last.vy));
@@ -232,13 +249,17 @@
         if (P.hard) say(rnd(['WHEEEEE!', 'AAAAAH!', 'To infinity!']), 1200);
         P.raf = requestAnimationFrame(step); return;
       }
-      if (moved < 10 && e.type === 'pointerup') tap(e);
+      if (moved < 10 && e.type === 'pointerup') { if (can) tap(e); else walkTo(e); }
     };
   }
 
-  var taps = 0;
+  var taps = 0, hugT = 0, hugged = false, lastTap = 0, recent = [];
   function tap(e) {
-    var r = $('#stage').getBoundingClientRect(); taps++;
+    var r = $('#stage').getBoundingClientRect(), now = Date.now(); taps++;
+    recent = recent.filter(function (t) { return now - t < 1600; }); recent.push(now);
+    if (recent.length >= 5) { recent = []; lastTap = 0; return tickle(); }
+    if (now - lastTap < 320) { lastTap = 0; return flip(); }
+    lastTap = now;
     $('#tapHint').style.opacity = 0;
     act(taps % 7 === 0 ? 'spin' : taps % 2 ? 'hop' : 'squish'); ST.sfx(taps % 2 ? 'pop' : 'boing'); ST.buzz(10);
     burst(e.clientX - r.left, e.clientY - r.top, taps % 3 ? ['💖', '✨', '💕'] : ['⭐', '✨', '🎉']);
@@ -246,14 +267,50 @@
     say(taps === 10 ? 'Hehe, that tickles!' : taps === 25 ? 'Okay okay, I love you too 😳' : taps === 50 ? 'You have tapped me 50 times. Legend.' : rnd(C.lines), 1800);
   }
 
+  function flip() {
+    act('flip', 1000); ST.sfx('whoosh'); ST.buzz([10, 40, 20]); face('thriving', 1300);
+    setTimeout(function () { var c = heroCenter(); burst(c.x, c.top + 30, ['✨', '⭐', '💥'], 6); ST.sfx('boing'); }, 650);
+    say(rnd(['Backflip! 🤸', 'Did you see THAT?', 'Ten out of ten. Obviously.', 'Olympics, call me.']), 1800);
+  }
+  function tickle() {
+    act('giggle', 1500); ST.sfx('boing'); ST.buzz([8, 30, 8, 30, 8, 30, 8]); face('thriving', 1700);
+    var c = heroCenter(); burst(c.x, c.top, ['😂', '🤣', '😆', '💦'], 8);
+    say(rnd(['HAHAHA stop it! 🤣', 'Not the tickles!! 😆', 'I’m ticklish there!', 'HEHEHE okay okay you win']), 2000);
+  }
+  var hugI = 0;
+  function hug() {
+    var h = hero(); if (!h) return; h.classList.add('hug'); ST.sfx('sparkle'); ST.buzz([20, 80, 20]); face('thriving', 2200);
+    say(rnd(['Awww 🥹 a hug!', 'Best. Customer. Ever. 💕', 'I needed that 🥺', 'Warm hugs = extra flavour']), 2200);
+    clearInterval(hugI); hugI = setInterval(function () { var c = heroCenter(); burst(c.x + (Math.random() * 60 - 30), c.top + 10, ['💗', '💕', '💖'], 2); }, 260);
+  }
+  function hugEnd() { clearInterval(hugI); var h = hero(); if (h) h.classList.remove('hug'); act('hop'); ST.sfx('pop'); }
+  // Tap the floor: it hops over there.
+  function walkTo(e) {
+    if (P.active || P.held) return;
+    var st = $('#stage').getBoundingClientRect(), b = { x: st.width * .27 };
+    var to = Math.max(-b.x, Math.min(b.x, e.clientX - st.left - st.width / 2)), from = P.x, d = to - from;
+    if (Math.abs(d) < 14) return tap(e);
+    var hops = Math.max(1, Math.round(Math.abs(d) / 60)), dur = hops * 260, t0 = performance.now();
+    P.walk = 1; leanTo(Math.sign(d) * 8); ST.sfx('pop');
+    var mk = document.createElement('span'); mk.className = 'spot'; mk.style.left = (e.clientX - st.left) + 'px'; mk.style.top = (e.clientY - st.top) + 'px'; $('#stage').appendChild(mk); setTimeout(function () { mk.remove(); }, 700);
+    (function go(t) {
+      if (P.held || P.active) { P.walk = 0; return; }
+      var k = Math.min(1, (t - t0) / dur); P.x = from + d * k; P.y = -Math.abs(Math.sin(k * hops * Math.PI)) * 16; applyToss();
+      if (k < 1) return requestAnimationFrame(go);
+      P.y = 0; P.walk = 0; applyToss(); leanTo(0); act('squish', 500);
+      if (Math.random() < .5) say(rnd(['Here?', 'Nice spot.', 'Boing boing!', 'Was that a dare?']), 1500);
+    })(t0);
+  }
+
   // Shake the phone: dizzy.
   var asked = false, lastShake = 0;
   function motionAsk() {
     if (asked) return; asked = true;
-    var go = function () { window.addEventListener('devicemotion', onMotion); };
+    var go = function () { window.addEventListener('devicemotion', onMotion); window.addEventListener('deviceorientation', onTilt); };
     if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') DeviceMotionEvent.requestPermission().then(function (s) { if (s === 'granted') go(); }).catch(function () {});
     else go();
   }
+  function onTilt(e) { if (e.gamma == null || game.on || P.held || P.active || P.walk || $('#home').hidden) return; leanTo(e.gamma / 3); }
   function onMotion(e) {
     var a = e.accelerationIncludingGravity || e.acceleration; if (!a || !D) return;
     var g = Math.hypot(a.x || 0, a.y || 0, a.z || 0);
@@ -266,6 +323,7 @@
   /* ================================================================ actions */
   function sleep() {
     if (sleeping) return; sleeping = true; draw(C.faces ? 'sleepy' : null); ST.sfx('snore'); say('Zzz… five more minutes…', 2600);
+    if (game.on) { sleeping = false; return; }
     clearInterval(sleep.t); sleep.t = setInterval(function () { if (!sleeping) return clearInterval(sleep.t); var c = heroCenter(); burst(c.x + 20, c.top, ['💤', 'z', 'Z'], 3); }, 1800);
   }
   function wake() { sleeping = false; clearInterval(sleep.t); draw(); setTimeout(function () { act('hop'); }, 30); say(rnd(['Huh?! I’m awake! I was NOT sleeping.', 'Five more minut… oh hi!']), 2200); }
@@ -299,13 +357,72 @@
       }, 600);
     } catch (e) { s.remove(); busy = false; ST.toast(ST.say(e), 'bad'); if (e.message === 'session') location.reload(); }
   }
+  /* ================================================================ Catch! mini-game */
+  var game = { on: false };
+  var GKEY = 'st-game-' + token;
+  function best() { return +localStorage.getItem(GKEY) || 0; }
+  function steer(clientX) { var st = $('#stage').getBoundingClientRect(), b = { x: st.width * .3 }; game.to = Math.max(-b.x, Math.min(b.x, clientX - st.left - st.width / 2)); }
+  function catchGame() {
+    if (game.on || P.active) return; touch();
+    var st = $('#stage'), t = C.treat || '🍬', LEN = 20000;
+    $('#tapHint').style.opacity = 0; $('#bubble').classList.remove('on'); $('#stage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    game = { on: true, score: 0, to: P.x, items: [], t0: 0, last: 0 };
+    var hud = document.createElement('div'); hud.className = 'hud'; st.appendChild(hud);
+    var cd = document.createElement('div'); cd.className = 'count'; st.appendChild(cd);
+    var n = 3; cd.textContent = n; ST.sfx('click');
+    var ci = setInterval(function () {
+      n--; if (n > 0) { cd.textContent = n; ST.sfx('click'); return; }
+      clearInterval(ci); cd.textContent = 'GO!'; ST.sfx('levelup'); setTimeout(function () { cd.remove(); }, 500);
+      game.t0 = performance.now(); game.last = game.t0; requestAnimationFrame(loop);
+    }, 650);
+    hud.innerHTML = t + ' 0 · 20s';
+    function spawn(now) {
+      var w = st.clientWidth, el = document.createElement('span'), r = Math.random(), el2 = (now - game.t0) / LEN;
+      var kind = r < .12 + el2 * .12 ? 'bad' : r > .93 ? 'star' : 'good';
+      el.className = 'fall'; el.textContent = kind === 'bad' ? rnd(['🧅', '🌶️', '💣']) : kind === 'star' ? '⭐' : t;
+      var it = { el: el, kind: kind, x: w / 2 + (Math.random() * 2 - 1) * w * .32, y: -40, v: 2.6 + Math.random() * 1.6 + el2 * 3.4 };
+      el.style.left = it.x + 'px'; st.appendChild(el); game.items.push(it);
+    }
+    function loop(now) {
+      if (!game.on) return;
+      var left = LEN - (now - game.t0);
+      if (left <= 0) return end();
+      if (now - game.last > Math.max(300, 680 - (now - game.t0) / 50)) { game.last = now; spawn(now); }
+      P.x += (game.to - P.x) * .25; P.lean = Math.max(-14, Math.min(14, (game.to - P.x) * .3)); applyToss();
+      var h = heroCenter(), hw = h.r.width * .42, top = h.top + h.r.height * .15, bottom = h.top + h.r.height * .7;
+      game.items = game.items.filter(function (it) {
+        it.y += it.v; it.el.style.transform = 'translate(-50%,' + it.y + 'px) rotate(' + (it.y * 2) + 'deg)';
+        if (it.y > top && it.y < bottom && Math.abs(it.x - h.x) < hw) {
+          it.el.remove();
+          if (it.kind === 'bad') { game.score = Math.max(0, game.score - 2); ST.sfx('sad'); ST.buzz(60); act('wiggle', 600); if (C.faces) face('sad', 700); burst(it.x, it.y, ['💥', '😖'], 3); }
+          else { var add = it.kind === 'star' ? 3 : 1; game.score += add; ST.sfx(it.kind === 'star' ? 'sparkle' : 'chomp'); ST.buzz(8); act('chomp', 400); burst(it.x, it.y, ['+' + add, '✨'], 2); }
+          return false;
+        }
+        if (it.y > st.clientHeight) { it.el.remove(); return false; }
+        return true;
+      });
+      hud.innerHTML = t + ' ' + game.score + ' · ' + Math.ceil(left / 1000) + 's';
+      requestAnimationFrame(loop);
+    }
+    function end() {
+      game.on = false; game.items.forEach(function (it) { it.el.remove(); }); hud.remove(); P.lean = 0; settle();
+      var b0 = best(), rec = game.score > b0; if (rec) localStorage.setItem(GKEY, game.score);
+      ST.sfx(rec ? 'levelup' : 'sparkle'); if (rec) ST.confetti(); act(rec ? 'flip' : 'hop', 1000);
+      say(rec ? 'NEW RECORD! ' + game.score + ' 🏆' : game.score + '! ' + rnd(['Not bad!', 'So full 😋', 'Again?']), 3000);
+      var s2 = ST.sheet(rec ? 'New record!' : 'Time’s up!', '<div style="text-align:center"><div style="font-size:54px">' + (rec ? '🏆' : t) + '</div><h2 style="margin:6px 0 2px">' + game.score + ' caught</h2>' +
+        '<p class="muted">' + (rec ? 'New personal best!' : 'Your best: ' + b0) + '</p>' +
+        '<div style="display:flex;gap:10px;margin-top:16px"><button class="btn soft block" data-g="x">Done</button><button class="btn brand block" data-g="again">Play again</button></div></div>');
+      s2.el.onclick = function (e) { var b = e.target.closest('[data-g]'); if (!b) return; s2.close(); if (b.dataset.g === 'again') setTimeout(catchGame, 300); };
+    }
+  }
+
   function actions() {
     var f = D.feed, t = C.treat || '🍬';
     $('#acts').innerHTML = '<button class="feed' + (f.fed_today ? ' done' : '') + '" data-a="feed">' + t + '<span>' + (f.fed_today ? 'Fed today ✓' : 'Feed ' + esc(nick())) + '</span></button>' +
-      [['wave', '👋', 'Wave'], ['dance', '💃', 'Dance'], ['silly', '🤪', 'Silly'], ['nap', '😴', 'Nap'], ['story', '📸', 'Story']].map(function (a) { return '<button data-a="' + a[0] + '">' + a[1] + '<span>' + a[2] + '</span></button>'; }).join('');
+      [['catch', '🎮', 'Catch' + (best() ? ' · ' + best() : '')], ['dance', '💃', 'Dance'], ['wave', '👋', 'Wave'], ['silly', '🤪', 'Silly'], ['nap', '😴', 'Nap'], ['story', '📸', 'Story']].map(function (a) { return '<button data-a="' + a[0] + '">' + a[1] + '<span>' + a[2] + '</span></button>'; }).join('');
     $('#acts').onclick = function (e) {
       var b = e.target.closest('[data-a]'); if (!b) return; motionAsk();
-      ({ feed: feed, wave: wave, dance: dance, silly: silly, nap: function () { touch(); sleep(); lastTouch = Date.now() - 1e9; }, story: story })[b.dataset.a]();
+      ({ feed: feed, catch: catchGame, wave: wave, dance: dance, silly: silly, nap: function () { touch(); sleep(); lastTouch = Date.now() - 1e9; }, story: story })[b.dataset.a]();
     };
   }
 
@@ -322,6 +439,7 @@
     draw(); bindStage(); aura($('#aura'), look.fx); actions();
     render();
     play(); celebrate();
+    setTimeout(syncWallet, 3000);
   }
   function render() {
     var me = D.me;
@@ -362,12 +480,26 @@
       if (document.hidden || P.held || P.active) return;
       if (!sleeping && Date.now() - lastTouch > 35000) { sleep(); return; }
       if (sleeping) return;
-      k++;
-      act(rnd(k % 5 ? ['hop', 'wiggle', 'squish'] : ['spin']));
-      if (k % 2 === 0) say(k % 4 === 0 ? lines() : rnd(C.lines));
+      if (game.on || P.walk || Date.now() - lastTouch < 3000) return;
+      k++; antic(k);
     }, 4500));
   }
 
+  function antic(k) {
+    var c = heroCenter(), idle = Date.now() - lastTouch;
+    if (idle > 20000 && k % 3 === 0) { act('peek', 1200); say(rnd(['Psst… ' + D.me.first + '? Tap me 👉👈', 'Hellooo? Anyone there?', 'I’m bored. Throw me!']), 2400); return; }
+    var list = [
+      function () { leanTo(-12); setTimeout(function () { leanTo(12); }, 700); setTimeout(function () { leanTo(0); }, 1400); if (k % 2) say('👀', 1200); },
+      function () { act('yawn', 1400); if (C.faces) face('sleepy', 1200); say('*yaaawn* 🥱', 1400); },
+      function () { act('wiggle'); burst(c.x + 30, c.top, ['🎵', '🎶'], 3); say(rnd(['🎵 la la la', '🎶 hmm hmm']), 1600); },
+      function () { act('hop'); },
+      function () { act('squish'); say(rnd(C.lines), 2200); },
+      function () { var r = $('#stage').getBoundingClientRect(); walkTo({ clientX: r.left + r.width * (.2 + Math.random() * .6), clientY: r.top + r.height * .8 }); },
+      function () { act('spin'); },
+      function () { say(lines(), 3000); },
+    ];
+    rnd(list)();
+  }
   function nextCard() {
     var me = D.me, el = $('#nextCard');
     if (!me.next_name) {
@@ -483,10 +615,12 @@
   }
   function reveal(level, from) {
     var news = allItems().filter(function (p) { return p[1].min > from && p[1].min <= level && p[1].min < 99; }).map(function (p) { return p[1].name; });
+    var more = news.length > 6 ? news.length - 6 : 0; news = news.slice(0, 6); if (more) news.push('+' + more + ' more in the wardrobe');
+    var jump = from > 0 && level - from > 1 ? ' (+' + (level - from) + ' levels!)' : '';
     var ov = document.createElement('div'); ov.className = 'reveal';
-    ov.innerHTML = '<div class="rays"></div><div class="flash"></div><p id="rvTop">Something is happening to ' + esc(nick()) + '…</p><div class="form shadow" id="rvForm">' + C.avatar(level, look, 'thriving') + '</div>' +
+    ov.innerHTML = '<button class="rv-x" data-r="x" aria-label="Close">×</button><div class="rays"></div><div class="flash"></div><p id="rvTop">Something is happening to ' + esc(nick()) + '…</p><div class="form shadow" id="rvForm">' + C.avatar(level, look, 'thriving') + '</div>' +
       '<h1 id="rvTitle" style="opacity:0">' + esc(D.me.level_name) + '!</h1><p id="rvSub" style="opacity:0">' + esc(nick()) + ' evolved. A new treat is ready at the counter.</p>' +
-      (news.length ? '<div class="unlocks" id="rvNew" style="opacity:0">' + news.map(function (n) { return '<span>✨ ' + esc(n) + '</span>'; }).join('') + '</div>' : '') +
+      (news.length ? '<div class="unlocks" id="rvNew" style="opacity:0">' + news.map(function (n) { return '<span>' + (n.charAt(0) === '+' ? '' : '✨ ') + esc(n) + '</span>'; }).join('') + '</div>' : '') +
       '<div class="btns"><button class="btn white lg block" data-r="story">📸 Share to story</button><button class="btn glass block" data-r="dress" style="color:#fff">' + icon('wand') + ' Try the new look</button><button class="link" data-r="x" style="color:rgba(255,255,255,.7)">Later</button></div>';
     document.body.appendChild(ov);
     requestAnimationFrame(function () { ov.classList.add('on'); });
@@ -497,7 +631,7 @@
       setTimeout(function () {
         f.classList.remove('shake', 'shadow'); f.classList.add('pop'); ov.querySelector('.flash').style.opacity = 0; ov.classList.add('shown');
         ['#rvTitle', '#rvSub', '#rvNew'].forEach(function (s) { var el = ov.querySelector(s); if (el) { el.style.transition = 'opacity .5s'; el.style.opacity = 1; } });
-        ov.querySelector('#rvTop').textContent = 'Level ' + level + (D.me.level_rank ? ' · #' + D.me.level_rank + ' ever to get here' : '');
+        ov.querySelector('#rvTop').textContent = 'Level ' + level + jump + (D.me.level_rank ? ' · #' + D.me.level_rank + ' ever to get here' : '');
         ST.confetti(); ST.buzz([40, 30, 80]);
       }, 380);
     }, 2600);
@@ -507,6 +641,26 @@
       if (b.dataset.r === 'story') story(); if (b.dataset.r === 'dress') wardrobe();
       setTimeout(newBadges, 600);
     };
+  }
+
+  /* ================================================================ Wallet card picture (1125 x 432) */
+  function custom(lk) { lk = lk || {}; return !!(lk.outfit || lk.stage || (lk.acc && lk.acc.length)); }
+  async function stripPng(lk) {
+    if (!C.strip || !D || D.me.level < 1) return null;
+    try {
+      var img = await ST.svgImage(C.strip(D.me.level, lk), 1125, 432, await ST.fontsCss(C.fonts));
+      var cv = document.createElement('canvas'); cv.width = 1125; cv.height = 432; cv.getContext('2d').drawImage(img, 0, 0, 1125, 432);
+      return cv.toDataURL('image/png');
+    } catch (e) { return null; }
+  }
+  // After a level-up the card shows the plain picture; redraw it with the saved look.
+  var syncing = false;
+  async function syncWallet() {
+    if (syncing || !C.strip || !custom(look) || D.me.strip_level === D.me.level) return;
+    syncing = true;
+    var png = await stripPng(look);
+    try { if (png) { var r = await ST.fn('char_save', { token: token, session: localStorage.getItem(KEY), look: look, strip: png, quiet: true }, { anon: true }); if (r.strip_level) D.me.strip_level = r.strip_level; } } catch (e) { /* try next time */ }
+    syncing = false;
   }
 
   /* ================================================================ story picture (1080 x 1920) */
@@ -647,10 +801,12 @@
     el.querySelector('#sv').onclick = async function () {
       var btn = this; ST.busy(btn, true, 'Saving…');
       try {
-        var r = await ST.fn('char_save', { token: token, session: localStorage.getItem(KEY), look: draft }, { anon: true });
+        var png = custom(draft) ? await stripPng(draft) : null;
+        var r = await ST.fn('char_save', { token: token, session: localStorage.getItem(KEY), look: draft, strip: png }, { anon: true });
+        if (r.strip_level) D.me.strip_level = r.strip_level;
         look = r.look; D.me.look = look; s.close(); draw(); aura($('#aura'), look.fx); render(); actions();
         setTimeout(function () { act('spin'); ST.sfx('sparkle'); say(rnd(['Do I look good? 😎', 'Fresh fit unlocked.', 'Runway ready 💅', 'Take a picture! 📸'])); }, 350);
-        ST.toast('New look saved', 'good');
+        ST.toast(r.wallet ? 'Saved! Your Wallet card is updating ✨' : 'New look saved', 'good');
       } catch (e) { ST.busy(btn, false); ST.toast(ST.say(e), 'bad'); if (e.message === 'session') location.reload(); }
     };
     pv(false); render();

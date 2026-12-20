@@ -233,6 +233,6 @@ function sceneBg(type, W = 256, H = 112) {
       return svg(`0 0 ${W} ${H}`, sceneBg(st, W, H) + `<ellipse cx="128" cy="${fl + 2}" rx="${46 * k}" ry="${5 * k}" fill="#000" opacity=".14" class="hero-shadow"/>` + hero, 'scene');
     },
     // A wide card picture for Apple/Google Wallet (1125 x 432).
-    strip(lv) { return svg('0 0 256 98', sceneBg(PH[phaseOf(lv) - 1].bg, 256, 98) + `<g transform="translate(${128 - 100 * .46} ${84 + 3 - 192 * .46}) scale(.46)">${body(lv, {}, 'thriving')}</g>`); },
+    strip(lv, look = {}) { return svg('0 0 256 98', sceneBg(look.stage || PH[phaseOf(lv) - 1].bg, 256, 98) + `<g transform="translate(${128 - 100 * .46} ${84 + 3 - 192 * .46}) scale(.46)">${body(lv, look, 'thriving')}</g>`); },
   };
 })();
