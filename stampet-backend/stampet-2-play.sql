@@ -123,3 +123,38 @@ begin
 end $$;
 revoke all on function public.st_dash(uuid, integer) from public, anon;
 grant execute on function public.st_dash(uuid, integer) to authenticated;
+
+-- ---------------------------------------------------------------- demo brand: Shello's (Lil' Shello the burger)
+insert into public.st_brands (slug, name, color, color2, char_name, demo, settings)
+values ('shellos', 'Shello’s', '#AA3E31', '#28527E', 'Lil’ Shello', true, jsonb_build_object(
+  'org_name', 'Shello’s', 'cooldown_min', 30, 'join_open', true, 'ask_items', 'optional', 'rules', '[]'::jsonb, 'referral_bonus', 2,
+  'instagram', '', 'order_url', 'https://www.talabat.com/egypt/restaurant/746618/shellos-madinaty--green-belt', 'hotline', '',
+  'how', 'Every visit adds a layer to Lil’ Shello, from a ball of dough to the Super Shello’s Bomb. Every new phase opens a real treat.',
+  'welcome', 'Lil’ Shello is here! Show this card at the counter and watch your burger stack up.',
+  'strips', jsonb_build_object('mode', 'level', 'count', 10),
+  'levels', jsonb_build_array(
+    jsonb_build_object('at', 1,  'name', 'Dough Ball',         'place', 'I get baked',            'secret', 'Welcome dip',      'order', 'A free dip of your choice.',              'msg', 'A ball of dough with big dreams. Welcome!',            'back', 'Still proofing. Give it time. Greatness rises.'),
+    jsonb_build_object('at', 4,  'name', 'Brioche Bun',        'place', 'I get my first patty',   'secret', 'OG fries',         'order', 'Free OG fries.',                          'msg', 'Baked golden! Free OG fries unlocked.',               'back', 'Lil’ Shello checked the oven every 30 seconds. Nobody told him that slows it down.'),
+    jsonb_build_object('at', 8,  'name', 'Smashed',            'place', 'I get cheesy',           'secret', 'Mini pancakes',    'order', 'Free mini pancakes.',                     'msg', 'First smash! Mini pancakes unlocked.',                'back', 'Smashed flat on the griddle. Called it a spa day.'),
+    jsonb_build_object('at', 13, 'name', 'Cheesy',             'place', 'I become the OG hit',    'secret', 'Cheese fries',     'order', 'Free cheese fries.',                      'msg', 'Cheese on! Cheese fries unlocked.',                   'back', 'He wears the paper hat everywhere now. Even to sleep.'),
+    jsonb_build_object('at', 19, 'name', 'OG Hit',             'place', 'I go double',            'secret', 'OG hit',           'order', 'A free OG hit single.',                   'msg', 'Ketchup, mustard, pickles. The OG hit is yours.',      'back', 'The classic. The one everybody orders first. Now you.'),
+    jsonb_build_object('at', 26, 'name', 'Double Trouble',     'place', 'I go mushroom mad',      'secret', 'Truffle fries',    'order', 'Free truffle fries.',                     'msg', 'Two patties and red shades. Truffle fries unlocked.', 'back', 'Two patties. Twice the swagger. Same tiny feet.'),
+    jsonb_build_object('at', 34, 'name', 'Mushroom Madness',   'place', 'I hit the smokehouse',   'secret', 'Chicken n chill',  'order', 'A free Chicken n chill.',                 'msg', 'Mushroom madness! Chicken n chill unlocked.',         'back', 'He wears a mushroom as a hat. Nobody has the heart to tell him.'),
+    jsonb_build_object('at', 43, 'name', 'Smokey Honey',       'place', 'I join the truffle club','secret', 'Hot n spice pops', 'order', 'Free Hot n spice pops.',                  'msg', 'Smokey honey drip! Hot n spice pops unlocked.',       'back', 'Honey on his head. Sticky situation. Worth it.'),
+    jsonb_build_object('at', 53, 'name', 'Truffle Trouble',    'place', 'I become the Bomb',      'secret', 'Truffle trouble',  'order', 'A free Truffle trouble double.',          'msg', 'Top hat and monocle. Truffle trouble double unlocked.', 'back', 'Members only. You are a member.'),
+    jsonb_build_object('at', 65, 'name', 'Super Shello’s Bomb','place', 'the Super Shello’s Bomb','secret', 'Movie night',      'order', 'A free Movie night bundle.',              'msg', 'SUPER SHELLO’S BOMB. Golden bun, crown and cape. You made a legend.', 'back', 'From a ball of dough to a legend. You were here for every layer.')
+  )))
+on conflict (slug) do nothing;
+
+do $$
+declare b uuid;
+begin
+  select id into b from st_brands where slug = 'shellos';
+  if b is null or exists (select 1 from st_menu where brand_id = b) then return; end if;
+  insert into st_menu (brand_id, name, category, sort) values
+    (b, 'OG hit', 'Burgers', 1), (b, 'Double trouble', 'Burgers', 2), (b, 'Mushroom madness', 'Burgers', 3),
+    (b, 'Smokey honey', 'Burgers', 4), (b, 'Truffle trouble double', 'Burgers', 5), (b, 'Super Shello’s bomb', 'Burgers', 6),
+    (b, 'Chicken n chill', 'Chicken', 7), (b, 'Hot n spice pops', 'Chicken', 8),
+    (b, 'OG fries', 'Sides', 9), (b, 'Cheese fries', 'Sides', 10), (b, 'Truffle fries', 'Sides', 11),
+    (b, 'Mini pancakes', 'Sweets', 12);
+end $$;
