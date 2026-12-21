@@ -171,3 +171,30 @@ begin
     on conflict (id) do nothing;
   end if;
 end $$;
+
+-- ---------------------------------------------------------------- demo brand: Common Burgers (the Common guy)
+insert into public.st_brands (slug, name, color, color2, char_name, demo, settings)
+values ('common', 'Common Burgers', '#1B4DF5', '#10121F', 'Common', true, jsonb_build_object(
+  'org_name', 'Common Burgers', 'cooldown_min', 30, 'join_open', true, 'ask_items', 'optional', 'rules', '[]'::jsonb, 'referral_bonus', 2,
+  'instagram', '', 'order_url', '', 'hotline', '',
+  'how', 'Everyone starts common. Every order levels you up, from Common to Legendary, and every level opens something on the secret menu.',
+  'welcome', 'Everyone starts Common. Show this card when you order and watch him level up.',
+  'strips', jsonb_build_object('mode', 'level', 'count', 5),
+  'levels', jsonb_build_array(
+    jsonb_build_object('at', 1,  'name', 'Common',        'place', 'I’m Not So Common',  'secret', 'The Extra Slice', 'order', 'Free extra cheese, if you know to ask.',    'msg', 'We’re open. I’m still smaller than the burger.',            'back', 'Everyone starts common. Nobody has to stay that way.'),
+    jsonb_build_object('at', 3,  'name', 'Not So Common', 'place', 'I’m Rare',           'secret', 'Hidden Sauce',    'order', 'A sauce that isn’t on any menu.',            'msg', 'I can lift it now! Your secret sauce is open.',             'back', 'He practised lifting it every night. Don’t tell anyone it’s heavy.'),
+    jsonb_build_object('at', 6,  'name', 'Rare',          'place', 'I’m Epic',           'secret', 'The Rare One',    'order', 'A burger only card holders can order.',      'msg', 'I’m Rare now. I ride the burger. Come see the secret.',     'back', 'Rare. Like a good steak. Like this card.'),
+    jsonb_build_object('at', 10, 'name', 'Epic',          'place', 'I’m Legendary',      'secret', 'The Epic Patty',  'order', 'One more patty, on the house.',              'msg', 'I’m bigger than the city now. Your secret patty is open.', 'back', 'Suit on. City under his feet. Still eats with his hands.'),
+    jsonb_build_object('at', 15, 'name', 'Legendary',     'place', 'Legendary',          'secret', 'Name a Burger',   'order', 'Your name on the menu.',                     'msg', 'The world looks small from up here. Thank you.',          'back', 'Nobody stays common. You proved it.')
+  )))
+on conflict (slug) do nothing;
+
+do $$
+declare b uuid;
+begin
+  select id into b from st_brands where slug = 'common';
+  if b is null or exists (select 1 from st_menu where brand_id = b) then return; end if;
+  insert into st_menu (brand_id, name, category, sort) values
+    (b, 'The Common Burger', 'Burgers', 1), (b, 'Not So Common Burger', 'Burgers', 2),
+    (b, 'Mushroom Burger', 'Burgers', 3), (b, 'Philly Cheese Burger', 'Burgers', 4);
+end $$;
